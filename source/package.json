@@ -1,0 +1,13 @@
+{
+  "name": "resia-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "bash build.sh" },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
