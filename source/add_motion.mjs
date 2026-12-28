@@ -2,12 +2,14 @@
 // Run: node add_motion.mjs <work folder> <output folder>
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, quantize, weld } from '@gltf-transform/functions';
+import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
 import { mkdirSync, statSync } from 'node:fs';
 
 const [work, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 const TO_METRES = 0.01;                                     // the pieces are drawn at 1 unit = 10 mm
 const STROKE = .84, DWELL = .15, GATE_LIFT = .27, CARD_LIFT = 2.8;
 // where each layer goes when the wallet is pulled apart (toward the front is plus)
@@ -58,7 +60,7 @@ async function save(from, to, change) {
   await doc.transform(dedup(), weld(), prune({ keepLeaves: false }));
   const plain = `${out}/${to}.glb`, small = `${out}/${to}-small.glb`;
   await io.write(plain, doc);
-  await doc.transform(quantize({ quantizePosition: 14, quantizeNormal: 10, pattern: /^(POSITION|NORMAL)$/ }));
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10 }));
   await io.write(small, doc);
   const box = getBounds(doc.getRoot().listScenes()[0]);
   console.log(to, 'mm', box.max.map((v, i) => +((v - box.min[i]) * 1000).toFixed(1)).join(' x '),

@@ -4,64 +4,84 @@
 <meta name="description" content="Resia is a magnetic phone wallet designed to lock your cards when a call sounds like a scam.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,LOGO_ICON">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap">
-<style>
-:root{color-scheme:light;--ink:#191427;--hot:#c8361a;--lilac:#cdbffa}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--lilac);color:var(--ink);font:18px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.04;margin:0;text-wrap:balance}
-h1{font-size:clamp(36px,5.2vw,68px)}h2{font-size:clamp(32px,4.4vw,56px)}
-p{margin:18px 0 0;max-width:44ch}
-main p{max-width:min(44ch,35vw)}
-nav{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:8px 28px;padding:12px max(5vw,16px);font-weight:600}
-nav b{font:800 24px "Red Hat Display",system-ui,sans-serif;margin-right:auto}
-nav a{color:inherit;text-decoration:none;padding:10px 0;min-height:44px}nav a:hover{text-decoration:underline;text-underline-offset:5px}
-#show{display:grid}
-#stage,main{grid-area:1/1}
-#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--lilac)}
-canvas{display:block;width:100%;height:100%}
-#wait{position:absolute;inset:auto 0 24px;text-align:center}
-#labels span{position:absolute;left:0;top:0;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;padding:4px 10px;border-radius:7px;background:#fff}
-#leads{position:absolute;inset:0;width:100%;height:100%;stroke:var(--ink);fill:var(--ink);stroke-width:1.2}
-main{position:relative;z-index:1;pointer-events:none}
-main section{min-height:150vh;display:flex;align-items:center;padding:0 max(5vw,16px)}
-main section:first-child{min-height:100vh;min-height:100svh}
-main section>div{width:min(42vw,560px);pointer-events:auto}
-.go{display:inline-flex;align-items:center;min-height:52px;margin-top:28px;padding:0 24px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
-.go:hover{background:var(--hot)}
-:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
-footer{position:relative;z-index:2;background:var(--ink);color:#fff;padding:clamp(56px,9vw,120px) max(5vw,16px) 40px}
-footer>div{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 6vw;max-width:1240px;margin:auto}
-footer p{margin-top:0}footer p+p{margin-top:16px}
-footer small{display:block;max-width:1240px;margin:clamp(48px,8vw,96px) auto 0;font-size:15px;color:#c9bff0}
-@media(max-width:799px) and (min-height:521px),(orientation:portrait){
-body{font-size:17px}
-main section{align-items:flex-end;padding:0}
-main section[id]{scroll-margin-top:-50vh}
-#wait{inset:30% 5vw auto}
-main section>div{width:100%;padding:22px max(5vw,16px) 30px;background:#fff;border-radius:22px 22px 0 0}
-p{margin-top:12px}main p{max-width:44ch}.go{margin-top:18px}
-nav a{display:none}nav{padding:10px 16px}
-footer>div{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-height:520px) and (orientation:landscape){
-body{font-size:15px}h1{font-size:30px}h2{font-size:28px}
-nav b{font-size:20px}main section{padding-top:52px}
-p{margin-top:10px}.go{min-height:44px;margin-top:14px}
-}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="page.css">
 </head><body>
 <div id="show">
-<div id="stage"><nav aria-label="Main"><b>Resia</b><a href="#how">How it works</a><a href="#inside">What’s inside</a><a href="#status">Where we are</a></nav><canvas id="view" role="img" aria-label="A black phone wallet in 3D. It moves as you scroll."></canvas><svg id="leads" aria-hidden="true"></svg><div id="labels" aria-hidden="true" hidden></div><div id="wait">Loading the 3D wallet…</div></div>
+<div id="stage">
+<canvas id="view" role="application" tabindex="0" aria-label="A black 3D-printed phone wallet. It moves as you scroll. Drag it, or press the left and right arrow keys, to turn it."></canvas>
+<p id="news" class="unseen" aria-live="assertive"></p>
+<div id="wait">Loading the 3D wallet…</div>
+</div>
+<svg id="leads" aria-hidden="true"></svg>
+<nav aria-label="Main"><a class="logo" href="#top" aria-label="Resia, back to the top">LOGO_SVG</a><a href="#how">How it works</a><a href="#lock">Try the lock</a><a href="#inside">What’s inside</a><a href="#status">Where we are</a></nav>
 <main>
-<section data-stop="hero"><div><h1>The wallet that locks when a call sounds like a scam</h1><p>Resia sits on the back of your phone. It’s designed to keep your cards shut until someone you trust checks in.</p><a class="go" href="#how">See how it works</a></div></section>
-<section data-stop="phone" id="how"><div><h2>It snaps onto your phone</h2><p>Magnets hold it on. There’s room for two payment cards, plus an open slot for your ID, health card and cash that never locks.</p></div></section>
-<section data-stop="cards"><div><h2>Push the slider, take your card</h2><p>On a normal day it’s just a wallet. The slider on the side lifts your cards out of the top.</p></div></section>
-<section data-stop="lock"><div><h2>A scam call shuts the gate</h2><p>Resia listens for warning signs, like a caller who wants a gift card or a one-time code. Then a gate closes over your cards and the wallet buzzes.</p></div></section>
-<section data-stop="trust"><div><h2>Your own phone can’t open it</h2><p>So a caller can’t talk you into unlocking it yourself. Everyone you trust gets an alert, and any of them can open it from their phone. If nobody answers, someone with you can scan the code on the back to get help.</p></div></section>
-<section data-stop="inside" id="inside"><div><h2>Designed to fit in 17 millimeters</h2><p>A small computer, a battery, a motor for the lock and two microphones all sit behind your cards.</p></div></section>
+
+<section id="top"><div class="frame">
+<div class="words"><h1>The wallet that locks when a call sounds like a scam</h1></div>
+<div class="room"></div>
+<div class="notes"><p>Resia sits on the back of your phone. It’s designed to keep your cards shut until someone you trust checks in.</p>
+<p>Drag the wallet to turn it around.</p></div>
+</div></section>
+
+<section id="how"><div class="frame">
+<div class="words"><h2>It snaps onto your phone</h2><p>There’s room for two payment cards, plus an open slot for everything else.</p></div>
+<div class="room"></div>
+<div class="notes">
+<div class="note" data-spot="camera"><b>Your camera stays clear</b><span>The wallet sits below it.</span></div>
+<div class="note" data-spot="idSlot"><b>Open slot</b><span>For your ID, health card and cash. It never locks.</span></div>
+<div class="note" data-spot="magnets"><b>Magnets</b><span>A ring inside the back holds it on.</span></div>
+</div></div></section>
+
+<section id="cards"><div class="frame">
+<div class="words"><h2>Push the slider, take your card</h2><p>On a normal day it’s just a wallet.</p></div>
+<div class="room"></div>
+<div class="notes">
+<div class="note" data-spot="cards"><b>Your cards come up</b><span>High enough to grab one.</span></div>
+<div class="note" data-spot="slider"><label for="slide"><b>Slide it yourself</b></label><input id="slide" type="range" min="0" max="100" value="100"></div>
+</div></div></section>
+
+<section id="lock"><div class="frame">
+<div class="words"><h2>A scam call shuts the gate</h2><p>Resia listens for warning signs, like a caller who wants a gift card or a one-time code.</p>
+<div class="acts"><button class="go" type="button" id="call">Play a scam call</button><button class="go quiet" type="button" id="trusted">Open as a trusted person</button></div>
+<ol id="talk" aria-live="polite"></ol></div>
+<div class="room"></div>
+<div class="notes">
+<div class="note" data-spot="redLight"><b>Red light</b><span>On means locked.</span></div>
+<div class="note" data-spot="gate"><b>The orange gate</b><span>It rises in front of your cards and shuts them in.</span></div>
+<button class="note" type="button" id="try" data-spot="slider" data-push><b>Push the slider</b><span>Go on, push the slider. It’s locked.</span></button>
+</div></div></section>
+
+<section id="trust"><div class="frame">
+<div class="words"><h2>Your own phone can’t open it</h2><p>So a caller can’t talk you into unlocking it yourself. Everyone you trust gets an alert, and any of them can open it from their phone.</p></div>
+<div class="room"></div>
+<div class="notes">
+<div class="note" data-spot="mic"><b>Quiet-call microphone</b><span>It touches your phone, so it’s designed to hear calls that aren’t on speaker.</span></div>
+<div class="note" data-spot="code"><b>Unlock code</b><span>If nobody answers, someone with you can scan it to get help.</span></div>
+</div></div></section>
+
+<section id="inside"><div class="frame wide">
+<div class="words"><h2>All of it fits in 17 millimeters</h2></div>
+<div class="room"></div>
+<div class="notes left">
+<button class="note" type="button" aria-pressed="false" data-spot="motor" data-pick="A small motor moves the lock sideways, and that lifts the gate. The gate stays shut even with no power."><b>Lock motor</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="frontCover" data-pick="The front cover has the open slot for your ID and cash. It never locks."><b>Front cover</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="tray" data-pick="The card tray holds two payment cards behind the lock."><b>Card tray</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="innerCards" data-pick="The slider on the side pushes your payment cards up and out of the top."><b>Cards and slider</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="frame" data-pick="The frame holds the computer, the battery and the lock motor."><b>Frame</b></button>
+</div>
+<div class="notes right">
+<button class="note" type="button" aria-pressed="false" data-spot="mics" data-pick="One microphone touches the phone. The other hears calls on speaker."><b>Two microphones</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="ring" data-pick="A 54 mm ring of magnets holds the wallet to the back of your phone."><b>Magnets</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="innerCode" data-pick="Someone with you can scan this code to get help. It’s a placeholder for now."><b>Unlock code</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="battery" data-pick="A 500 mAh battery runs everything. It charges over USB-C."><b>Battery</b></button>
+<button class="note" type="button" aria-pressed="false" data-spot="pi" data-pick="A Raspberry Pi Zero 2 W listens for warning signs and runs the lock."><b>Small computer</b></button>
+</div>
+<div class="under"><p id="about" aria-live="polite" data-start="Pick a part to see what it does.">Pick a part to see what it does.</p>
+<label for="apart">Together</label><input id="apart" type="range" min="0" max="100" value="100" aria-label="Pull the wallet apart"><span aria-hidden="true">Apart</span></div>
+</div></section>
+
 </main>
 </div>
 <footer id="status"><div><h2>The first prototype comes next</h2><div><p>Resia is a student project. The design is finished on the computer, and the next step is printing and testing it.</p><p>What you see here is the 3D design, not a finished product. We still have to test the lock, the magnets and how well it hears a call.</p></div></div><small>Resia, 2026. The cards shown are samples.</small></footer>

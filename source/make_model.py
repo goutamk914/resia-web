@@ -7,6 +7,7 @@ Run: blender -b -P make_model.py -- <work folder> glb
 import math
 import sys
 from pathlib import Path
+import bmesh
 import bpy
 from mathutils import Matrix
 
@@ -15,36 +16,36 @@ MM = 0.1                          # one Blender unit is 10 mm
 FPS, LAST_FRAME = 30, 240
 LILAC = "#c9bbf7"
 
-# colour, roughness, metalness
+# colour or picture, roughness, metalness. The web page adds the printed lines on top of the "print" ones.
 LOOKS = {
-    "shell": ("#24242b", .34, 0), "graphite": ("#2f323b", .55, 0), "accent": ("#f2542d", .42, 0),
-    "brass": ("#e9b44c", .35, .55), "white": ("#f4f1ea", .5, 0), "ink": ("#121117", .6, 0),
-    "paint": ("#cdbffa", .5, 0), "soft": ("#7fd1d8", .75, 0), "violet": ("#6a47c9", .45, 0),
-    "metal": ("#c4c6cc", .28, .9), "foil": ("#c9ccd3", .38, .6), "chip": ("#25262c", .5, 0),
-    "board": ("#1f7a4a", .5, 0), "pcbgreen": ("#1f7a4a", .5, 0), "pcbblue": ("#2b46a8", .5, 0),
-    "lampwhite": ("#fdfbf2", .3, 0), "lampred": ("#6b0d16", .3, 0),
-    "phone": ("#aebfd3", .3, .35), "glass": ("#0b0d14", .08, 0),
-    "cardfront": ("cardfront.png", .42, 0), "cardback": ("cardback.png", .42, 0), "idcard": ("idcard.png", .5, 0),
+    "blackprint": ("#1d1d20", .42, 0), "greyprint": ("#2e2f33", .45, 0), "orangeprint": ("#f0560f", .4, 0), "whiteprint": ("#efece3", .45, 0),
+    "rubber": ("#26262a", .85, 0), "chip": ("#131316", .5, 0), "cream": ("#e4dfd0", .5, 0), "bits": ("#8d8577", .5, .2),
+    "metal": ("#c3c6cc", .3, 1), "magnet": ("#b9bbc0", .24, 1), "gold": ("#d8ae5c", .3, 1), "pcbgreen": ("#125438", .4, 0),
+    "kapton": ("#b9641b", .3, 0), "wirered": ("#a81a16", .45, 0), "lampwhite": ("#f7f4e8", .25, 0), "lampred": ("#7a0e14", .22, 0),
+    "phone": ("#9fadbd", .34, 1), "phoneglass": ("#a9b9cc", .38, .1), "glass": ("#07080c", .06, 0),
+    "cardfront": ("cardfront.jpg", .34, 0), "cardback": ("cardback.jpg", .34, 0), "idcard": ("idcard.jpg", .42, 0),
+    "pipicture": ("pipicture.jpg", .38, 0), "chargerpicture": ("chargerpicture.jpg", .38, 0), "amppicture": ("amppicture.jpg", .38, 0),
+    "batterypicture": ("batterypicture.jpg", .34, .75),
 }
+ROUND_EDGES = {"front-cover": .028, "card-tray": .02, "electronics-frame": .02, "card-slider": .028, "lock-gate": .025,
+               "lock-slider": .018, "logo": .012, "payment-card-front": .012, "payment-card-back": .012, "id-card": .012}
 
-# moving group -> (parent, the parts inside it)
+# moving group -> (parent, how the names of the parts inside it start)
 GROUPS = {
     "resia-wallet": (None, []),
     "layer-cover": ("resia-wallet", ["front-cover", "logo"]),
     "layer-id": ("resia-wallet", ["id-card"]),
     "layer-tray": ("resia-wallet", ["card-tray"]),
     "layer-cards": ("resia-wallet", []),
-    "cards-and-slider": ("layer-cards", ["payment-card-front", "payment-card-back", "card-slider"]),
+    "cards-and-slider": ("layer-cards", ["payment-card", "card-chip", "card-slider"]),
     "layer-frame": ("resia-wallet", ["electronics-frame"]),
     "layer-lock": ("resia-wallet", []),
     "gate-moves": ("layer-lock", ["lock-gate", "lock-pins"]),
     "slider-moves": ("layer-lock", ["lock-slider", "servo-arm"]),
-    "layer-electronics": ("resia-wallet", ["raspberry-pi-board", "raspberry-pi-chip", "raspberry-pi-metal", "raspberry-pi-pads",
-                                           "charger-board", "charger-chip", "charger-metal", "speaker-amp-board", "speaker-amp-chip",
-                                           "battery", "lock-motor", "speaker", "end-switches", "light-white", "light-red"]),
+    "layer-electronics": ("resia-wallet", ["raspberry-pi", "charger", "speaker", "battery", "lock-motor", "end-switches", "light-"]),
     "layer-mics": ("resia-wallet", ["microphones", "buzzer"]),
     "layer-magnets": ("resia-wallet", ["magnets"]),
-    "layer-back": ("resia-wallet", ["back-plate", "mic-ring", "qr-tile", "qr-squares"]),
+    "layer-back": ("resia-wallet", ["back-plate", "mic-ring", "qr-", "screws"]),
 }
 
 
@@ -62,7 +63,7 @@ def material(name, work):
     shader = made.node_tree.nodes["Principled BSDF"]
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
-    if colour.endswith(".png"):
+    if colour.endswith(".jpg"):
         picture = made.node_tree.nodes.new("ShaderNodeTexImage")
         picture.image = bpy.data.images.load(str(work / colour))
         made.node_tree.links.new(picture.outputs["Color"], shader.inputs["Base Color"])
@@ -71,14 +72,38 @@ def material(name, work):
     return made
 
 
-def map_picture(mesh):
-    """Lay the picture flat over the front of a card."""
+def map_picture(mesh, two_sided=False):
+    """Lay the picture flat over a part. Cards have the front on the left half of the picture and the back on the right."""
     layer = mesh.uv_layers.new(name="UVMap")
     xs, zs = [v.co.x for v in mesh.vertices], [v.co.z for v in mesh.vertices]
     x0, z0, w, h = min(xs), min(zs), max(xs) - min(xs), max(zs) - min(zs)
-    for loop in mesh.loops:
-        point = mesh.vertices[loop.vertex_index].co
-        layer.data[loop.index].uv = ((point.x - x0) / w, (point.z - z0) / h)
+    for face in mesh.polygons:
+        behind = two_sided and face.normal.y > .5
+        for index in face.loop_indices:
+            point = mesh.vertices[mesh.loops[index].vertex_index].co
+            u = (point.x - x0) / w
+            layer.data[index].uv = ((1 - u / 2 if behind else u / 2) if two_sided else u, (point.z - z0) / h)
+
+
+def round_edges(item, width):
+    """Real plastic never has razor-sharp edges, and the small rounding is what catches the light."""
+    shape = bmesh.new()
+    shape.from_mesh(item.data)
+    bmesh.ops.remove_doubles(shape, verts=shape.verts, dist=.0002)
+    bmesh.ops.dissolve_limit(shape, angle_limit=math.radians(.6), verts=shape.verts, edges=shape.edges)
+    shape.to_mesh(item.data)
+    shape.free()
+    bevel = item.modifiers.new("edges", "BEVEL")
+    bevel.width, bevel.segments, bevel.limit_method, bevel.angle_limit = width, 2, "ANGLE", math.radians(38)
+    bevel.use_clamp_overlap, bevel.miter_outer, bevel.harden_normals = True, "MITER_ARC", False
+    bpy.ops.object.modifier_apply(modifier="edges")
+
+
+def flat_faces_stay_flat(item):
+    """Without this, big flat faces pick up streaks from the rounded edges next to them."""
+    even = item.modifiers.new("even", "WEIGHTED_NORMAL")
+    even.mode, even.weight, even.keep_sharp = "FACE_AREA", 100, True
+    bpy.ops.object.modifier_apply(modifier="even")
 
 
 def load(path, work):
@@ -96,12 +121,15 @@ def load(path, work):
         item.name = item.data.name = name
         item.data.materials.clear()
         item.data.materials.append(material(look, work))
-        if LOOKS[look][0].endswith(".png"):
-            map_picture(item.data)
         bpy.context.view_layer.objects.active = item
         bpy.ops.object.select_all(action="DESELECT")
         item.select_set(True)
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))
+        if name in ROUND_EDGES:
+            round_edges(item, ROUND_EDGES[name])
+        if LOOKS[look][0].endswith(".jpg"):
+            map_picture(item.data, two_sided="card" in look)
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50 if name in ROUND_EDGES else 32))
+        flat_faces_stay_flat(item)
         parts[name] = item
     for item in [o for o in added if o.type != "MESH"]:
         bpy.data.objects.remove(item)
@@ -121,7 +149,7 @@ def build(work):
     groups = {}
     for name, (parent, names) in GROUPS.items():
         groups[name] = empty(name, groups.get(parent))
-        for part in names:
+        for part in [p for p in parts if p.startswith(tuple(names))]:
             parts[part].parent = groups[name]
     left_out = [n for n, o in parts.items() if o.parent is None]
     if left_out:
@@ -197,11 +225,11 @@ def film(parts, groups):
         lamp["Emission Strength"].default_value = glow
         lamp["Emission Strength"].keyframe_insert("default_value", frame=frame)
     aim = empty("aim")
-    key(aim, "location", {0: (0, 0, -3.2), 60: (0, 0, .2), 92: (0, 0, .7), 140: (0, 0, 3.6), 166: (0, 0, 2.8), 208: (0, 0, 1.2), 239: (0, 0, -3.2)})
+    key(aim, "location", {0: (0, 0, -3.2), 60: (0, 0, .2), 92: (0, 0, .7), 140: (0, 0, .7), 166: (0, 0, .7), 208: (0, 0, .3), 239: (0, 0, -3.2)})
     eye = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     bpy.context.collection.objects.link(eye)
     eye.data.lens, scene.camera = 45, eye
-    key(eye, "location", {0: (0, -34, 12), 60: (0, -36, 4), 92: (0, -35, 4), 140: (-4, -19, 10), 166: (-3, -20, 13), 208: (0, -24, 14), 239: (0, -34, 12)})
+    key(eye, "location", {0: (0, -34, 12), 60: (0, -36, 4), 92: (0, -35, 4), 140: (-4, -32, 8), 166: (-3, -26, 12), 208: (0, -27, 13), 239: (0, -34, 12)})
     look = eye.constraints.new("TRACK_TO")
     look.target, look.track_axis, look.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
     middle = empty("middle")

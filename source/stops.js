@@ -1,0 +1,49 @@
+// What each section of the page shows, and the spots on the wallet the words point at.
+
+// One stop for each section. Angles are in degrees. wide and tall are how much space the wallet needs there,
+// in units of 10 mm, so smaller numbers bring it closer. lift moves it up or down.
+export const STOPS = [
+  { ground: '#cdbffa', turn: -27, tilt: 7, wide: 8.4, tall: 14.2, lift: -1.4, cards: 1, lock: 0, apart: 0, phone: 0, clear: 0 },
+  { ground: '#cdbffa', turn: -30, tilt: 6, wide: 8.8, tall: 16.2, lift: -2.1, cards: 0, lock: 0, apart: 0, phone: 1, clear: 0 },
+  { ground: '#dcd2ff', turn: -40, tilt: 13, wide: 8.2, tall: 14, lift: -1.4, cards: 1, lock: 0, apart: 0, phone: 0, clear: 0 },
+  { ground: '#ffd23f', turn: -15, tilt: 30, wide: 7.8, tall: 10.6, lift: -.8, cards: 0, lock: 1, apart: 0, phone: 0, clear: 1 },
+  { ground: '#cdbffa', turn: 203, tilt: 7, wide: 8.2, tall: 12, lift: 0, cards: 0, lock: 0, apart: 0, phone: 0, clear: 0 },
+  { ground: '#e6deff', turn: 232, tilt: 15, wide: 20.6, tall: 13.6, lift: -.2, cards: 0, lock: 0, apart: 1, phone: 0, clear: 0 },
+];
+
+// Which part of the trip between two stops each thing moves in. The cards go down before the gate shuts.
+export const WINDOWS = { cards: [.05, .5], lock: [.6, .95], clear: [.35, .75], phone: [.1, .9] };
+export const CARDS_RISING = [.45, .95];
+export const GATE_OPENING = [.05, .3];
+
+// Spots on the wallet: [part, place in millimetres (x right, y up, z away from the phone), which way that face points]
+const FRONT = [0, 0, 1], RIGHT = [1, 0, 0], BACK = [0, 0, -1], TOP = [0, 1, 0], ANY = null;
+export const SPOTS = {
+  slider: ['card-slider', [73, 26.8, 11.4], RIGHT],
+  cards: ['payment-card-front', [48, 84, 12.3], FRONT],
+  idSlot: ['front-cover', [35.7, 90.8, 16.6], FRONT],
+  magnets: ['back-plate', [71.2, 60, 1.4], RIGHT],
+  camera: ['phone-lens-rings', [18, 132.5, 3.6], FRONT],
+  gate: ['lock-gate', [14, 95.6, 9.8], ANY],
+  redLight: ['light-red', [44.2, 102.9, 5.7], TOP],
+  code: ['qr-tile', [22, 73, .1], BACK],
+  mic: ['mic-ring', [62.8, 94.4, -.4], BACK],
+  frontCover: ['front-cover', [67.5, 58, 14.4], ANY],
+  innerCards: ['card-slider', [73, 27, 11.4], ANY],
+  tray: ['card-tray', [62, 60, 11], ANY],
+  frame: ['electronics-frame', [66, 3, 4], ANY],
+  pi: ['raspberry-pi-board', [22, 27, 6.4], ANY],
+  battery: ['battery-pouch', [48, 48, 3.9], ANY],
+  motor: ['lock-motor-frame', [48, 78, 3.4], ANY],
+  mics: ['microphones-boards', [8.6, 97, 3], ANY],
+  ring: ['magnets', [50, 94, .7], ANY],
+  innerCode: ['qr-tile', [22, 70, .1], ANY],
+};
+
+// The pieces that light up when you pick a part in the last section.
+export const GROUPS = {
+  frontCover: ['front-cover', 'logo'], innerCards: ['payment-card-front', 'payment-card-back', 'card-chip', 'card-slider'],
+  tray: ['card-tray'], frame: ['electronics-frame'], pi: ['raspberry-pi-board', 'raspberry-pi-chip', 'raspberry-pi-metal'],
+  battery: ['battery-pouch', 'battery-tape'], motor: ['lock-motor-metal', 'lock-motor-frame', 'lock-motor-board', 'lock-slider', 'lock-gate'],
+  mics: ['microphones-boards', 'microphones-cans'], ring: ['magnets'], innerCode: ['qr-tile'],
+};
