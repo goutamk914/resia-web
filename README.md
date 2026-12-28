@@ -79,6 +79,12 @@ You need Node.js and Python 3. From the `source` folder:
 npm install && bash build.sh
 ```
 
+## Put changes online
+
+Push to `main`, and GitHub updates the live page by itself. Only `index.html` is published. Everything else stays in this repo.
+
+The page asks search engines not to list it. When you want people to find it, delete the `robots` line in `source/page.html` and rebuild.
+
 ## Change the wallet itself
 
 This one is harder. You need Blender, plus Python with `cadquery`, `trimesh`, `numpy` and `pillow`. The `resia-3d` folder has to sit next to this one, because the shapes come from there. Colors are at the top of `make_model.py`.
