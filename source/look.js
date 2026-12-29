@@ -57,7 +57,7 @@ const PRINTED_FACE = /* glsl */`
   vec2 top = across * fill + grain(spot * 2.3, visible(spot.x * 2.3)) * .05;
   slope += (u * top.x + v * top.y) * flatness;
   // The outside of the wallet is sanded and polished after printing, so only the inside keeps its lines.
-  float polished = uShell.x > 0. ? max(smoothstep(-1.2, -.7, edgeOf(vPrintAt.xy)), smoothstep(7.2, 7.6, abs(vPrintAt.z))) : 0.;
+  float polished = uShell.x > 0. ? max(smoothstep(-1.2, -.7, edgeOf(vPrintAt.xy)), smoothstep(7.5, 7.9, abs(vPrintAt.z))) : 0.;
   polished = max(polished, uPolished);
   float rough = 1. - polished;
   slope *= rough;

@@ -2,12 +2,13 @@
 import math
 import cadquery as cq
 import dims as d
-from shapes import block, rod, cut
+import electronics as e
+from shapes import block, rod, rod_y, cut
 
-PI_TOP = d.Z_DECK_LO - d.PI_STANDOFF
-PI_LOW = PI_TOP - 1.4
-SMALL_LOW = d.Z_DECK_LO - d.PCB_T
+BOARD_LOW, BOARD_TOP = d.XIAO_FACE_Z, d.XIAO_FACE_Z + d.XIAO_PCB_T      # the chips face the phone, so "low" is the busy side
+SWITCH_LOW = d.Z_DECK_LO - 1.0
 MAGNET_COUNT, MAGNET_GAP = 18, 0.5       # pieces in the ring, and degrees between them
+RING_IN, RING_OUT = 23, 28
 
 
 def many(shapes):
@@ -16,16 +17,8 @@ def many(shapes):
     return cq.Workplane(obj=cq.Compound.makeCompound(solids))
 
 
-def rod_x(y, z, x1, x2, size):
-    return cq.Workplane(obj=cq.Solid.makeCylinder(size / 2, x2 - x1, cq.Vector(x1, y, z), cq.Vector(1, 0, 0)))
-
-
 def tube(x, y, z1, z2, outside, inside):
     return rod(x, y, z1, z2, outside).cut(rod(x, y, z1 - 0.1, z2 + 0.1, inside))
-
-
-def _board(x, y, w, h, low, top, corner, holes, size):
-    return cut(block(x, y, low, x + w, y + h, top, corner), *[rod(a, b, low - 1, top + 1, size) for a, b in holes])
 
 
 def _chip(x, y, w, h, low, tall):
@@ -34,93 +27,86 @@ def _chip(x, y, w, h, low, tall):
     return body.cut(rod(x + 0.8, y + h - 0.8, low - tall - 0.1, low - tall + 0.06, 0.6))
 
 
-def _port(x, y, wide, deep, tall, low):
-    """A metal socket that opens to the left, with a hollow mouth."""
-    shell = block(x, y - wide / 2, low - tall, x + deep, y + wide / 2, low)
-    return shell.cut(block(x - 0.1, y - wide / 2 + 0.35, low - tall + 0.35, x + deep - 1.2, y + wide / 2 - 0.35, low - 0.3))
+def _drilled(board, pins, low, top):
+    """The board with its solder holes, and the gold rings around them."""
+    holes = many([rod(a, b, low - 1, top + 1, 1.0) for a, b in pins])
+    return board.cut(holes), many([tube(a, b, low - 0.04, top + 0.04, 1.8, 0.98) for a, b in pins])
 
 
-def _gold(pins, holes, low, top, hole_ring, hole_size):
-    """Gold rings around the solder holes and the screw holes."""
-    return many([tube(a, b, low - 0.04, top + 0.04, 1.78, 0.98) for a, b in pins]
-                + [tube(a, b, low - 0.04, top + 0.04, hole_ring, hole_size) for a, b in holes])
+def main_board():
+    """Seeed XIAO nRF52840 Sense: Bluetooth, microphone, charger and light on one small board."""
+    x, y, low = d.XIAO_X, d.XIAO_Y, BOARD_LOW
+    pins = [(x + side, y + d.XIAO_L / 2 + (i - 3) * 2.54) for side in (1.4, d.XIAO_W - 1.4) for i in range(7)]
+    board, pads = _drilled(block(x, y, low, x + d.XIAO_W, y + d.XIAO_L, BOARD_TOP, 1.5), pins, low, BOARD_TOP)
+    shield = block(x + 2.9, y + 6.9, low - 1.8, x + 15.0, y + 17.4, low, 0.6).faces("<Z").edges().fillet(0.3)
+    mic = block(x + 11.5, y + 18.0, low - d.XIAO_MIC_H, x + 15.5, y + 20.6, low).cut(rod(d.MIC_X, d.MIC_Y, low - 2, low - 0.4, 0.6))
+    usb, tongue = _usb(x + d.XIAO_W / 2, y, low)
+    reset = block(x + 2.3, y + 0.8, low - 0.8, x + 4.0, y + 3.0, low)
+    bits = [block(x + a, y + b, low - 0.45, x + a + 0.9, y + b + 0.5, low) for a, b in ((3.4, 18.3), (3.4, 19.4), (9.6, 18.4), (9.6, 19.5), (3.2, 5.6), (13.6, 5.6))]
+    return {"board__boardpicture": board, "metal__metal": many([shield, mic, usb]), "antenna__cream": block(x + 5.2, y + 18.6, low - 0.9, x + 8.8, y + 20.4, low),
+            "chip__chip": many([tongue, reset]), "bits__bits": many(bits), "pads__gold": pads}
 
 
-def raspberry_pi():
-    x, y = d.PI_X, d.PI_Y
-    holes = [(x + a, y + b) for a in (3.5, 26.5) for b in (3.5, 61.5)]
-    pins = [(x + d.PI_W - d.PI_HOLE + side * 1.27, y + 8.37 + i * 2.54) for i in range(20) for side in (-1, 1)]
-    board = _board(x, y, d.PI_W, d.PI_L, PI_LOW, PI_TOP, 3.0, holes, 2.75)
-    board = board.cut(many([rod(a, b, PI_LOW - 1, PI_TOP + 1, 1.0) for a, b in pins]))
-    ports = [_port(x - 0.8, y + c, w - 0.8, deep, tall, PI_LOW)
-             for (c, w), tall, deep in zip(d.PI_PORTS, (3.3, 2.7, 2.7), (6.6, 5.0, 5.0))]
-    shield = block(x + 6.5, y + 20, PI_LOW - 1.2, x + 21.5, y + 35, PI_LOW, 0.8).faces("<Z").edges().fillet(0.3)
-    slot = block(x + 10.8, y + 1.6, PI_LOW - 1.4, x + 22.8, y + 13, PI_LOW)
-    slot = slot.cut(block(x + 13.5, y + 1.5, PI_LOW - 1.5, x + 20.1, y + 4.2, PI_LOW - 1.1))
-    card = block(x + 11.3, y - 2.2, PI_LOW - 1.1, x + 22.3, y + 3, PI_LOW - 0.35)
-    chips = [_chip(x + 7.5, y + 37.6, 12, 12, PI_LOW, 1.0), _chip(x + 16.8, y + 16.0, 2.6, 2.6, PI_LOW, 0.7), card]
-    spots = [(8 + 1.6 * i, 52.0) for i in range(6)] + [(5.2, 26 + 1.5 * i) for i in range(5)]
-    spots += [(20.6, 38 + 1.7 * i) for i in range(6)] + [(8 + 1.8 * i, 15.6) for i in range(4)]
-    bits = [block(x + a, y + b, PI_LOW - 0.45, x + a + 1.0, y + b + 0.5, PI_LOW) for a, b in spots]
-    return {"board__pipicture": board, "chip__chip": many(chips), "metal__metal": many([*ports, shield, slot]),
-            "bits__bits": many(bits), "pads__gold": _gold(pins, holes, PI_LOW, PI_TOP, 5.6, 2.75)}
+def _usb(middle, y, low):
+    """The USB-C socket, with a hollow mouth at the bottom edge of the wallet."""
+    front, half, tall = y - d.XIAO_USB_OUT, d.XIAO_USB_W / 2, d.XIAO_USB_H
+    shell = block(middle - half, front, low - tall, middle + half, y + 5.6, low).edges("|Y").fillet(1.3)
+    mouth = block(middle - half + 0.35, front - 0.1, low - tall + 0.35, middle + half - 0.35, y + 4.2, low - 0.35).edges("|Y").fillet(0.95)
+    return shell.cut(mouth), block(middle - 3.3, front + 0.6, low - 2.0, middle + 3.3, y + 4.3, low - 1.3)
 
 
-def charger():
-    x, y, low, top = d.CH_X, d.CH_Y, SMALL_LOW, d.Z_DECK_LO
-    holes = [(x + v, y + u) for v in (2.54, 16.51) for u in (2.54, 26.67)]
-    pins = [(x + 2.6 + 2.0 * i, y + 23.4) for i in range(8)]
-    usb = block(x + 5.03, y - 0.8, low - 3.2, x + 14.03, y + 6.6, low).edges("|Y").fillet(1.3)
-    usb = usb.cut(block(x + 5.4, y - 0.9, low - 2.85, x + 13.66, y + 5, low - 0.35).edges("|Y").fillet(0.95))
-    tongue = block(x + 6.2, y - 0.2, low - 1.95, x + 12.9, y + 5, low - 1.25)
-    cx, cy = x + 14.1, y + 13.97
-    socket = block(cx - 4, cy - 4, low - 5.5, cx + 4, cy + 4, low).cut(block(cx - 0.1, cy - 3.3, low - 4.8, cx + 4.1, cy + 3.3, low - 0.8))
-    chips = [_chip(x + 3.6, y + 12.0, 3, 3, low, 0.8), _chip(x + 4.0, y + 17.6, 2.4, 2.4, low, 0.8),
-             block(x + 2.9, y + 7.6, low - 1.6, x + 6.4, y + 11.0, low, 0.5), tongue]
-    bits = [block(x + a, y + b, low - 0.5, x + a + 0.9, y + b + 1.5, low) for a, b in ((8.0, 9.0), (8.0, 11.5), (8.0, 17.8), (1.8, 14), (7.4, 14.2))]
-    return {"board__chargerpicture": _board(x, y, d.CH_W, d.CH_L, low, top, 2.0, holes, 2.5), "chip__chip": many(chips), "metal__metal": usb,
-            "socket__cream": socket, "bits__bits": many(bits), "pads__gold": _gold(pins, holes, low, top, 4.4, 2.5)}
-
-
-def amp():
-    x, y, low, top = d.AMP_X, d.AMP_Y, SMALL_LOW, d.Z_DECK_LO
-    holes = [(x + u, y + d.AMP_L - 16.51) for u in (2.54, 15.24)]
-    pins = [(x + 1.27 + 2.54 * i, y + d.AMP_L - 1.6) for i in range(7)]
-    bits = [block(x + a, y + b, low - 0.6, x + a + 1.5, y + b + 0.9, low) for a, b in ((4.4, 11.4), (4.4, 9.6), (12.2, 11.4), (12.2, 9.6), (12.2, 7.8))]
-    return {"board__amppicture": _board(x, y, d.AMP_W, d.AMP_L, low, top, 1.6, holes, 2.5), "chip__chip": _chip(x + 7.4, y + 7.4, 3, 3, low, 0.8),
-            "bits__bits": many(bits), "pads__gold": _gold(pins, holes, low, top, 4.4, 2.5)}
+def light():
+    """The board's own light. It shows through a slot in the bottom edge."""
+    return block(d.LIGHT_X - 0.9, d.XIAO_Y + 0.2, BOARD_LOW - 0.9, d.LIGHT_X + 0.9, d.XIAO_Y + 1.3, BOARD_LOW)
 
 
 def battery():
-    cx, cy = (d.BAT_X + d.BAT_X2) / 2, (d.BAT_Y + d.BAT_Y2) / 2
-    pouch = block(cx - 14.5, cy - 18, 3.9, cx + 14.5, cy + 15.2, 8.65, 2.0).faces("<Z or >Z").edges().fillet(1.0)
-    end = block(cx - 14.0, cy + 14.9, 4.5, cx + 14.0, cy + 18, 8.1, 0.8)
-    points = [(cx + 8, cy + 17.4, 6.3), (cx + 8.4, cy + 18.8, 5.4), (cx + 12.0, cy + 18.6, 4.4), (cx + 13.0, cy + 12.0, 3.4)]
-    wires = [cq.Workplane("XZ", origin=(points[0][0] + s, points[0][1], points[0][2])).circle(0.5).sweep(
-        cq.Workplane("XY").spline([(a + s, b, c) for a, b, c in points])) for s in (0, 1.3)]
-    return {"pouch__batterypicture": pouch, "tape__kapton": end, "wire-red__wirered": wires[0], "wire-black__chip": wires[1]}
+    x, y, low = d.BAT_X, d.BAT_Y, d.Z_BACK_TOP + 0.6
+    top, right, end = low + d.BAT_T, x + d.BAT_W, y + d.BAT_L
+    pouch = block(x, y, low, right, end - 2.8, top, 2.0).faces("<Z or >Z").edges().fillet(1.0)
+    tape = block(x + 0.5, end - 3.1, low + 0.6, right - 0.5, end, top - 0.55, 0.8)
+    points = [(right - 6.5, end - 0.6, 5.4), (right - 5.5, end + 2.0, 5.2), (right - 0.5, end + 3.4, 5.0), (right + 3.6, end - 1.0, 5.0)]
+    wires = [cq.Workplane("XZ", origin=(points[0][0], points[0][1], points[0][2] + s)).circle(0.5).sweep(
+        cq.Workplane("XY").spline([(a, b, c + s) for a, b, c in points])) for s in (0, 1.3)]
+    return {"pouch__batterypicture": pouch, "tape__kapton": tape, "wire-red__wirered": wires[0], "wire-black__chip": wires[1]}
 
 
 def servo():
-    x, y, top = d.SERVO_X, d.SERVO_Y, d.Z_DECK_LO
-    low = top - d.SERVO_H
-    base = block(x, y, top - 1.0, x + d.SERVO_L, y + d.SERVO_W, top, 0.5)
-    ends = [block(x + a, y + 8.6, low + 0.4, x + a + 1.6, y + 14.6, top - 0.9) for a in (0.4, 19.2)]
-    gears = [rod_x(y + 4.0, low + 2.9, x + 16.6, x + 18.2, 3.0), rod_x(y + 9.2, low + 2.9, x + 16.6, x + 18.2, 5.4)]
-    rail, screw = rod_x(y + 13.2, low + 1.6, x + 1, x + 20, 1.2), rod_x(y + 10.4, low + 2.2, x + 1, x + 20, 1.5)
-    can = rod_x(y + 4.0, low + 2.9, x + 2.4, x + 13.2, 5.2).edges().fillet(0.4)
-    return {"frame__cream": many([*ends, *gears]), "board__pcbgreen": base, "metal__metal": many([can, rail, screw])}
+    """A tiny servo lying flat. Its shaft points up the page."""
+    x1, y1, z1 = d.SHAFT_X - d.SHAFT_FROM_LEFT, d.SERVO_TOP_Y - d.SERVO_L, d.SERVO_Z
+    x2, z2 = x1 + d.SERVO_W, z1 + d.SERVO_T
+    case = block(x1, y1, z1, x2, d.SERVO_TOP_Y, z2).edges().fillet(0.4)
+    seams = [block(x1 - 1, y1 + v, z1 - 1, x2 + 1, y1 + v + 0.25, z2 + 1).cut(block(x1 + 0.2, y1, z1 + 0.2, x2 - 0.2, d.SERVO_TOP_Y, z2 - 0.2)) for v in (3.2, 12.6)]
+    ears = block(x1 - d.EAR_REACH, y1 + d.EAR_Y, d.PIVOT_Z - d.EAR_W / 2, x2 + d.EAR_REACH, y1 + d.EAR_Y + d.EAR_T, d.PIVOT_Z + d.EAR_W / 2)
+    shaft = rod_y(d.SHAFT_X, d.PIVOT_Z, d.SERVO_TOP_Y - 0.1, d.SERVO_TOP_Y + 0.15, 2.9)
+    return {"case__servoblue": many([cut(case, *seams), ears]), "shaft__metal": shaft}
 
 
-def microphones():
+def power_switch():
+    x, y, low, side = d.POWER_X, d.POWER_Y, SWITCH_LOW, d.POWER_S
+    pins = [(x + 1.27 + 2.54 * i, y + side - 1.5) for i in range(6)]
+    board, pads = _drilled(block(x, y, low, x + side, y + side, d.Z_DECK_LO, 0.5), pins, low, d.Z_DECK_LO)
+    chips = [_chip(x + 2.0, y + 6.4, 4.4, 3.6, low, 1.2), _chip(x + 8.4, y + 6.4, 4.4, 3.6, low, 1.2), _chip(x + 6.2, y + 2.0, 2.4, 2.4, low, 0.8)]
+    bits = [block(x + a, y + b, low - 0.5, x + a + 1.4, y + b + 0.8, low) for a, b in ((2.2, 2.2), (2.2, 3.8), (10.6, 2.2), (10.6, 3.8))]
+    return {"board__switchpicture": board, "chip__chip": many(chips), "bits__bits": many(bits), "pads__gold": pads}
+
+
+def shut_switch():
+    z2, middle = d.Z_DECK_LO, d.SW_Y + d.SW_L / 2
+    case = block(d.SW_X, d.SW_Y, z2 - d.SW_T, d.SW_X + d.SW_T, d.SW_Y + d.SW_L, z2)
+    button = block(d.SW_X + d.SW_T - 0.1, middle - 1, z2 - 2.6, d.SW_X + d.SW_T + d.SW_BUTTON, middle + 1, z2 - 0.9)
+    return {"case__metal": case, "button__chip": button}
+
+
+def buzz_parts():
+    transistor, diode, resistor = e.buzz_parts()
+    return {"dark__chip": many([transistor, diode]), "resistor__cream": resistor}
+
+
+def motor():
+    x, y, r, h = d.BUZZ
     z = d.Z_BACK_TOP
-    places = (d.CONTACT_MIC, d.AIR_MIC)
-    pins = [(x + s * 4.9, y + v) for x, y in places for s in (-1, 1) for v in (-2.54, 0, 2.54)]
-    boards = [rod(x, y, z, z + 1.4, 2 * d.MIC_R) for x, y in places]
-    cans = [block(x - 2.36, y - 1.88, z + 1.4, x + 2.36, y + 1.88, z + 2.4).faces(">Z").edges().fillet(0.2) for x, y in places]
-    rings = [tube(x, y, z + 1.36, z + 1.44, 13.7, 12.3) for x, y in places] + [tube(a, b, z + 1.36, z + 1.44, 1.9, 0.95) for a, b in pins]
-    bits = [block(x - 1.6 + 1.5 * i, y + 3.4, z + 1.4, x - 0.7 + 1.5 * i, y + 3.9, z + 1.8) for x, y in places for i in range(3)]
-    return {"boards__chip": many(boards), "cans__metal": many(cans), "pads__gold": many(rings), "bits__bits": many(bits)}
+    return {"can__metal": rod(x, y, z + 0.1, z + h, 2 * r).faces(">Z").edges().fillet(0.4), "tape__kapton": rod(x, y, z, z + 0.1, 2 * r + 0.3)}
 
 
 def _wedge(z1, z2, a1, a2):
@@ -128,8 +114,8 @@ def _wedge(z1, z2, a1, a2):
         return d.MAG_X + radius * math.cos(angle), d.MAG_Y + radius * math.sin(angle)
 
     middle = (a1 + a2) / 2
-    outline = cq.Workplane("XY").moveTo(*at(23, a1)).lineTo(*at(27.05, a1)).threePointArc(at(27.05, middle), at(27.05, a2))
-    return outline.lineTo(*at(23, a2)).threePointArc(at(23, middle), at(23, a1)).close().extrude(z2 - z1).translate((0, 0, z1))
+    outline = cq.Workplane("XY").moveTo(*at(RING_IN, a1)).lineTo(*at(RING_OUT, a1)).threePointArc(at(RING_OUT, middle), at(RING_OUT, a2))
+    return outline.lineTo(*at(RING_IN, a2)).threePointArc(at(RING_IN, middle), at(RING_IN, a1)).close().extrude(z2 - z1).translate((0, 0, z1))
 
 
 def magnets():
@@ -138,19 +124,6 @@ def magnets():
     ring = [_wedge(z1, z2, *[math.radians(360 * i / MAGNET_COUNT + side * half) for side in (-1, 1)]) for i in range(MAGNET_COUNT)]
     bar = [block(d.MAG_X - 3, d.MAG_Y - b, z1, d.MAG_X + 3, d.MAG_Y - a, z2) for a, b in ((31.18, 40.7), (40.9, 50.49))]
     return many([*ring, *bar])
-
-
-def speaker():
-    x, y, low, top = d.SPK_X, d.SPK_Y, d.Z_DECK_LO - d.SPK_H, d.Z_DECK_LO
-    frame = block(x, y, low, x + d.SPK_L, y + d.SPK_W, top, 1.2)
-    frame = frame.cut(block(x + 1.2, y + 1.2, low - 0.1, x + d.SPK_L - 1.2, y + d.SPK_W - 1.2, low + 0.5, 0.8))
-    return {"frame__chip": frame, "dome__metal": block(x + 3.6, y + 3, low + 0.15, x + d.SPK_L - 3.6, y + d.SPK_W - 3, low + 0.6, 1.4)}
-
-
-def motor():
-    x, y, r, h = d.MOTOR
-    z = d.Z_BACK_TOP
-    return {"can__metal": rod(x, y, z + 0.1, z + h, 2 * r).faces(">Z").edges().fillet(0.4), "tape__kapton": rod(x, y, z, z + 0.1, 2 * r + 0.3)}
 
 
 def screws():

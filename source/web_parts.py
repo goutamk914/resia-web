@@ -3,12 +3,12 @@
 Run: python web_parts.py <output folder>
 Each piece is named part__material, so the next step can colour it.
 """
+import json
 import sys
 from pathlib import Path
-import cadquery as cq
 import trimesh
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "resia-3d" / "source"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "resia-4card" / "source"))
 import dims as d
 import electronics as e
 import lock
@@ -18,6 +18,8 @@ from shapes import block, cut, rod
 import web_electronics as real
 import web_pictures
 
+MIDDLE = (d.WIDTH / 2, d.HEIGHT / 2, d.Z_FRONT / 2)      # pointers.js has the same numbers
+CARDS = ("back", "third", "second", "front")             # from the phone outward
 
 
 def mesh_of(shape, tolerance=0.05, angle=0.2):
@@ -43,31 +45,28 @@ def card_chip(x, y, z):
 
 
 def payment_cards():
-    x = d.POCKET_X1 + 0.6
-    return {f"payment-card-{side}__card{side}": block(x, d.CARD_Y, z, x + d.CARD_W, d.CARD_Y + d.CARD_L, z + d.CARD_T, 3.18)
-            for side, z in (("back", 10.5), ("front", 11.5))}
+    return {f"payment-card-{place}__card{place}": e.card(i) for i, place in enumerate(CARDS)}
 
 
 def bought_parts():
     """Each bought part comes in pieces, one for each material."""
-    groups = {"raspberry-pi": real.raspberry_pi(), "charger": real.charger(), "speaker-amp": real.amp(), "battery": real.battery(),
-              "lock-motor": real.servo(), "microphones": real.microphones(), "speaker": real.speaker(), "buzzer": real.motor()}
+    groups = {"main-board": real.main_board(), "power-switch": real.power_switch(), "battery": real.battery(), "lock-motor": real.servo(),
+              "shut-switch": real.shut_switch(), "buzz-parts": real.buzz_parts(), "buzzer": real.motor()}
     return {f"{part}-{piece}": shape for part, group in groups.items() for piece, shape in group.items()}
 
 
 def pieces():
     squares, _, _ = qr.tile_squares()
-    white_light, red_light = e.lights()
-    chip_y = d.CARD_Y + d.CARD_L - 23.4
+    chip_y, front_card = d.CARD_Y + d.CARD_L - 23.4, e.card(d.CARD_COUNT - 1).val().BoundingBox().zmax
     shapes = {
         "front-cover__blackprint": shell.front_cover(), "logo__whiteprint": shell.logo_inlay(),
         "card-tray__greyprint": shell.card_tray(), "electronics-frame__greyprint": shell.frame(),
         "back-plate__blackprint": shell.back_plate(), "card-slider__blackprint": lock.lifter(),
-        "lock-gate__orangeprint": lock.gate(), "lock-slider__orangeprint": lock.slider(), "lock-pins__whiteprint": lock.pins(),
-        "servo-arm__cream": e.servo_arm(), "qr-tile__whiteprint": qr.tile_base(), "qr-squares__blackprint": squares,
-        "mic-ring__rubber": lock.mic_gasket(), "magnets__magnet": real.magnets(), "screws__metal": real.screws(),
-        "end-switches__chip": e.end_switches(), "light-white__lampwhite": white_light, "light-red__lampred": red_light,
-        "id-card__idcard": e.id_card(), "card-chip__gold": card_chip(d.POCKET_X1 + 4.4, chip_y, 11.5 + d.CARD_T),
+        "lock-gate__orangeprint": lock.gate(), "lock-slider__orangeprint": lock.slider(), "gate-pegs__whiteprint": lock.pegs(),
+        "motor-arm__cream": lock.motor_arm(), "arm-screw__metal": lock.arm_screw(), "qr-tile__whiteprint": qr.tile_base(), "qr-squares__blackprint": squares,
+        "mic-funnel__rubber": lock.mic_funnel(), "magnets__magnet": real.magnets(), "screws__metal": real.screws(),
+        "light-red__lampred": real.light(),
+        "id-card__idcard": e.id_card(), "card-chip__gold": card_chip(d.CARD_X + 3.8, chip_y, front_card),
         **payment_cards(), **bought_parts(),
     }
     smooth = ("front-cover", "logo", "id-card", "payment-card", "card-slider")
@@ -87,6 +86,12 @@ def phone():
             "phone-lenses__glass": trimesh.util.concatenate([mesh_of(p, 0.06, 0.26) for p in lens_glass])}
 
 
+def motion():
+    """The sizes the lock moves by, for add_motion.mjs, so the website always matches the CAD. In millimetres."""
+    return {"middle": MIDDLE, "crank": d.CRANK_R, "shaft": [d.SHAFT_X, d.PIVOT_Z], "gateLift": d.GATE_LIFT,
+            "rampStart": d.RAMP_START, "rampEnd": d.RAMP_END, "cardLift": d.LIFT_STROKE}
+
+
 def write_glb(items, path):
     scene = trimesh.Scene()
     for name, mesh in items.items():
@@ -101,6 +106,7 @@ def main(folder):
     out.mkdir(parents=True, exist_ok=True)
     write_glb(pieces(), out / "wallet-pieces.glb")
     write_glb(phone(), out / "phone-pieces.glb")
+    (out / "motion.json").write_text(json.dumps(motion()), encoding="utf-8")
     web_pictures.draw_all(out)
     return 0
 

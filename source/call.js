@@ -5,8 +5,8 @@ const $ = id => document.getElementById(id);
 const CALL = [
   [.5, 'Caller', 'This is your bank. Someone is using your account right now.'],
   [3, 'Caller', 'Don’t hang up. Buy two gift cards and read me the numbers.'],
-  [5.6, 'Resia', 'Warning sign: a caller wants gift card numbers. Locking your cards.'],
-  [7.4, 'Resia', 'Locked. Everyone you trust just got an alert.'],
+  [5.6, 'Resia app', 'Warning sign: a caller wants gift card numbers. Locking your cards.'],
+  [7.4, 'Resia app', 'Locked. Everyone you trust just got an alert.'],
 ];
 const SHUT_AT = 5.9, DONE_AT = 7.4;
 

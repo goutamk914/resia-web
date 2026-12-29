@@ -17,33 +17,33 @@ export const CARDS_RISING = [.45, .95];
 export const GATE_OPENING = [.05, .3];
 
 // Spots on the wallet: [part, place in millimetres (x right, y up, z away from the phone), which way that face points]
-const FRONT = [0, 0, 1], RIGHT = [1, 0, 0], BACK = [0, 0, -1], TOP = [0, 1, 0], ANY = null;
+const FRONT = [0, 0, 1], RIGHT = [1, 0, 0], BACK = [0, 0, -1], ANY = null;
 export const SPOTS = {
-  slider: ['card-slider', [73, 26.8, 11.4], RIGHT],
-  cards: ['payment-card-front', [48, 84, 12.3], FRONT],
-  idSlot: ['front-cover', [35.7, 90.8, 16.6], FRONT],
+  slider: ['card-slider', [73, 26.8, 11.3], RIGHT],
+  cards: ['payment-card-front', [48, 84, 13.1], FRONT],
+  idSlot: ['front-cover', [35.7, 90.8, 17.1], FRONT],
   magnets: ['back-plate', [71.2, 60, 1.4], RIGHT],
   camera: ['phone-lens-rings', [18, 132.5, 3.6], FRONT],
-  gate: ['lock-gate', [14, 95.6, 9.8], ANY],
-  redLight: ['light-red', [44.2, 102.9, 5.7], TOP],
+  gate: ['lock-gate', [14, 93.2, 9.2], ANY],
+  lockedCards: ['payment-card-front', [57, 70, 13.1], ANY],
   code: ['qr-tile', [22, 73, .1], BACK],
-  mic: ['mic-ring', [62.8, 94.4, -.4], BACK],
-  frontCover: ['front-cover', [67.5, 58, 14.4], ANY],
-  innerCards: ['card-slider', [73, 27, 11.4], ANY],
+  mic: ['mic-funnel', [47, 21.2, -.4], BACK],
+  frontCover: ['front-cover', [67.5, 58, 14.9], ANY],
+  innerCards: ['card-slider', [73, 27, 11.3], ANY],
   tray: ['card-tray', [62, 60, 11], ANY],
   frame: ['electronics-frame', [66, 3, 4], ANY],
-  pi: ['raspberry-pi-board', [22, 27, 6.4], ANY],
-  battery: ['battery-pouch', [48, 48, 3.9], ANY],
-  motor: ['lock-motor-frame', [48, 78, 3.4], ANY],
-  mics: ['microphones-boards', [8.6, 97, 3], ANY],
+  board: ['main-board-board', [35, 20, 5.8], ANY],
+  battery: ['battery-pouch', [46, 48, 3], ANY],
+  motor: ['lock-motor-case', [58, 80, 2.5], ANY],
+  funnel: ['mic-funnel', [47, 24, -.2], ANY],
   ring: ['magnets', [50, 94, .7], ANY],
   innerCode: ['qr-tile', [22, 70, .1], ANY],
 };
 
 // The pieces that light up when you pick a part in the last section.
 export const GROUPS = {
-  frontCover: ['front-cover', 'logo'], innerCards: ['payment-card-front', 'payment-card-back', 'card-chip', 'card-slider'],
-  tray: ['card-tray'], frame: ['electronics-frame'], pi: ['raspberry-pi-board', 'raspberry-pi-chip', 'raspberry-pi-metal'],
-  battery: ['battery-pouch', 'battery-tape'], motor: ['lock-motor-metal', 'lock-motor-frame', 'lock-motor-board', 'lock-slider', 'lock-gate'],
-  mics: ['microphones-boards', 'microphones-cans'], ring: ['magnets'], innerCode: ['qr-tile'],
+  frontCover: ['front-cover', 'logo'], innerCards: ['payment-card-front', 'payment-card-second', 'payment-card-third', 'payment-card-back', 'card-chip', 'card-slider'],
+  tray: ['card-tray'], frame: ['electronics-frame'], board: ['main-board-board', 'main-board-chip', 'main-board-metal'],
+  battery: ['battery-pouch', 'battery-tape'], motor: ['lock-motor-case', 'motor-arm', 'lock-slider', 'lock-gate'],
+  funnel: ['mic-funnel'], ring: ['magnets'], innerCode: ['qr-tile'],
 };

@@ -4,14 +4,15 @@ import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
-import { mkdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
 
 const [work, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 const TO_METRES = 0.01;                                     // the pieces are drawn at 1 unit = 10 mm
-const STROKE = .84, DWELL = .15, GATE_LIFT = .27, CARD_LIFT = 2.8;
+const MM = .1;                                              // so 1 mm is .1 of those units
+const size = JSON.parse(readFileSync(`${work}/motion.json`, 'utf8'));    // written by web_parts.py, straight from the CAD
 // where each layer goes when the wallet is pulled apart (toward the front is plus)
 const APART = { 'layer-cover': 9.4, 'layer-id': 7.6, 'layer-tray': 5.6, 'layer-cards': 3.4, 'layer-frame': 0,
   'layer-lock': -2.6, 'layer-electronics': -3.4, 'layer-mics': -5.4, 'layer-magnets': -6.6, 'layer-back': -8.4 };
@@ -19,7 +20,18 @@ const APART = { 'layer-cover': 9.4, 'layer-id': 7.6, 'layer-tray': 5.6, 'layer-c
 const ease = t => t * t * (3 - 2 * t);
 const easeOut = t => 1 - (1 - t) ** 3;
 const spin = (axis, angle) => { const s = Math.sin(angle / 2); return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)]; };
-const gateRise = travel => Math.min(Math.max((travel - DWELL) / (STROKE - 2 * DWELL), 0), 1) * GATE_LIFT;
+
+/** Half a turn of the motor moves the slider left, and the slider's grooves lift the gate. `turn` is 0 when open and 1 when shut. */
+function lockAt(turn) {
+  const angle = Math.PI * turn, travel = size.crank * (1 - Math.cos(angle));
+  const rise = Math.min(Math.max((travel - size.rampStart) / (size.rampEnd - size.rampStart), 0), 1) * size.gateLift;
+  const x = (size.shaft[0] - size.middle[0]), z = (size.shaft[1] - size.middle[2]), cos = Math.cos(angle), sin = Math.sin(angle);
+  const mm = (...place) => place.map(v => v * MM);
+  return {
+    slider: mm(-travel, 0, 0), gate: mm(0, 0, rise), screw: mm(-travel, 0, size.crank * sin),
+    armTurn: spin([0, 1, 0], -angle), armPlace: mm(x - x * cos + z * sin, 0, z - x * sin - z * cos),   // turns around the motor's shaft
+  };
+}
 
 function clip(doc, name, seconds, moves, steps = 24) {
   const buffer = doc.getRoot().listBuffers()[0], animation = doc.createAnimation(name);
@@ -46,11 +58,14 @@ function addMotion(doc) {
     [risingSpin, 'rotation', t => spin([0, 1, 0], Math.PI * 2 * (easeOut(t) - 1))],
   ], 48);
   clip(doc, 'turn', 10, [[turn, 'rotation', t => spin([0, 1, 0], Math.PI * 2 * t)]], 32);
-  clip(doc, 'cards-up', .9, [[node('cards-and-slider'), 'translation', t => [0, CARD_LIFT * ease(t), 0]]]);
+  clip(doc, 'cards-up', .9, [[node('cards-and-slider'), 'translation', t => [0, size.cardLift * MM * ease(t), 0]]]);
   clip(doc, 'lock', .8, [
-    [node('slider-moves'), 'translation', t => [STROKE * ease(t), 0, 0]],
-    [node('gate-moves'), 'translation', t => [0, 0, gateRise(STROKE * ease(t))]],
-  ]);
+    [node('slider-moves'), 'translation', t => lockAt(ease(t)).slider],
+    [node('gate-moves'), 'translation', t => lockAt(ease(t)).gate],
+    [node('screw-moves'), 'translation', t => lockAt(ease(t)).screw],
+    [node('arm-moves'), 'translation', t => lockAt(ease(t)).armPlace],
+    [node('arm-moves'), 'rotation', t => lockAt(ease(t)).armTurn],
+  ], 60);
   clip(doc, 'pull-apart', 1.4, Object.entries(APART).filter(([, z]) => z).map(([name, z]) => [node(name), 'translation', t => [0, 0, z * ease(t)]]));
 }
 

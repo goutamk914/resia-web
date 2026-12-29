@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SPOTS } from './stops.js';
 
-const MIDDLE = [35.7, 51.5, 8.4];          // the middle of the wallet, in millimetres
+const MIDDLE = [35.7, 51.5, 8.65];         // the middle of the wallet, in millimetres. Same as MIDDLE in web_parts.py
 const TURNED_AWAY = .06;                   // hide the dot once its side of the wallet faces away
 const GAP = 8;
 const at = new THREE.Vector3(), out = new THREE.Vector3(), eye = new THREE.Vector3();

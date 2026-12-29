@@ -5,7 +5,7 @@ Everything you need to put the moving 3D wallet on a website.
 | File | What it's for |
 |---|---|
 | `index.html` | The finished page. The wallet stays in the middle and the notes around it point at its parts. Open it in any browser, even offline |
-| `resia-wallet-web.glb` | The 3D wallet, with five motions built in (5 MB) |
+| `resia-wallet-web.glb` | The 3D wallet, with five motions built in (4 MB) |
 | `phone.glb` | A plain phone with no brand, for the "snaps on" scene |
 | `resia-wallet-loop.mp4` | An 8-second looping video, like the one WiFind uses |
 | `resia-wallet-poster.jpg` | A still picture to show while the video loads |
@@ -15,7 +15,7 @@ Everything you need to put the moving 3D wallet on a website.
 ## What people can do on the page
 
 - Drag the wallet to turn it.
-- Push the black slider, on the wallet or with the control next to it, to bring the cards up.
+- Push the black slider, on the wallet or with the control next to it, to bring all four cards up.
 - Play a pretend scam call and watch the orange gate shut. The slider won't move until a trusted person opens it.
 - Pull the layers apart and tap any part to see what it does.
 
@@ -26,7 +26,7 @@ Everything you need to put the moving 3D wallet on a website.
 | `rise` | The wallet comes up, stands and turns once |
 | `turn` | One slow full turn, made to loop |
 | `cards-up` | The slider goes up and lifts the cards |
-| `lock` | The gate shuts over the cards |
+| `lock` | The motor turns and the gate shuts over the cards |
 | `pull-apart` | The layers spread out to show the inside |
 
 Play `cards-up` and `lock` one at a time. In real life the gate can't shut while the cards are up.
@@ -104,7 +104,7 @@ The page asks search engines not to list it. When you want people to find it, de
 
 ## Change the wallet itself
 
-This one is harder. You need Blender, plus Python with `cadquery`, `trimesh`, `numpy` and `pillow`. The `resia-3d` folder has to sit next to this one, because the shapes come from there. Colors are at the top of `make_model.py`. Each part's material is the word after `__` in `web_parts.py`.
+This one is harder. You need Blender, plus Python with `cadquery`, `trimesh`, `numpy` and `pillow`. The `resia-4card` folder has to sit next to this one, because the shapes and the lock's movements come from there. It isn't in this repo. Colors are at the top of `make_model.py`. Each part's material is the word after `__` in `web_parts.py`.
 
 From the `source` folder, after `npm install`:
 

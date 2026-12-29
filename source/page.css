@@ -64,7 +64,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:9px;bor
 
 /* each note sits level with the part it points at, so the lines don't cross */
 #how .notes{align-self:start;margin-top:9vh}#cards .notes{align-self:start;margin-top:8vh;gap:24vh}
-#lock .notes{align-self:start;margin-top:9vh}#trust .notes{align-self:start;margin-top:8vh}
+#lock .notes{align-self:start;margin-top:9vh}#trust .notes{align-self:start;margin-top:8vh;gap:26vh}
 
 .wide{grid-template-columns:minmax(0,210px) minmax(0,1fr) minmax(0,210px);grid-template-rows:auto minmax(0,1fr) auto;padding-top:78px}
 .wide .words{grid-area:1/1/2/4;text-align:center}
@@ -94,7 +94,7 @@ nav a:not(.logo){display:none}nav{padding:6px 16px}nav svg{height:32px}
 .notes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;width:100%;max-width:560px;margin:0 auto}
 #how .notes,#cards .notes,#lock .notes,#trust .notes{align-self:auto;margin-top:0;gap:10px}
 .notes>p{grid-column:1/-1;justify-self:center;max-width:42ch;text-align:center;margin:0;order:1}
-#lock [data-spot=redLight]{order:1}#lock #try{order:2;display:flex;flex-direction:column;justify-content:flex-start}
+#trust [data-spot=mic]{order:-1}#lock #try{order:2;display:flex;flex-direction:column;justify-content:flex-start}
 .note{max-width:none;justify-self:stretch;padding:9px 12px;border-radius:12px;background:#fff}
 button.note{padding:9px 12px;border-radius:12px}
 .note b{font-size:16px;line-height:1.25}.note span{font-size:15px;line-height:1.3}

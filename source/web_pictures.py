@@ -113,25 +113,19 @@ def _mirrored_text(image, x, y, text, size):
 
 
 def boards(folder):
-    pi, rng = _board_base(d.PI_W, d.PI_L, 11, (16, 84, 52), (26, 108, 68), 210)
-    draw = ImageDraw.Draw(pi)
-    for x, y, w, h in ((6.5, 20, 15, 15), (7.5, 37.6, 12, 12), (10.8, 1.6, 12, 11.4), (22.6, 7, 7.7, 51)):
-        _outline(draw, d.PI_W - x - w, y, w, h, d.PI_L)
-    for i in range(26):
-        draw.text((rng.randrange(20, pi.width - 90), rng.randrange(30, pi.height - 50)), f"{rng.choice('RCL')}{rng.randrange(1, 90)}", font=font(17), fill=WHITE)
-    save(pi, folder, "pipicture", mirrored=True)
-    charger, _ = _board_base(d.CH_W, d.CH_L, 23, (22, 22, 26), (36, 36, 42), 70)
-    draw = ImageDraw.Draw(charger)
-    _outline(draw, d.CH_W - 14.1 - 4, 13.97 - 4, 8, 8, d.CH_L)
-    for text, x, y in (("USB", 3, 21), ("BAT", 1, 9.2), ("5V OUT", 6.4, 3.6)):
-        _mirrored_text(charger, x * BOARD_PX, y * BOARD_PX, text, 30)
-    save(charger, folder, "chargerpicture", mirrored=True)
-    amp, _ = _board_base(d.AMP_W, d.AMP_L, 31, (22, 22, 26), (36, 36, 42), 55)
-    draw = ImageDraw.Draw(amp)
-    _outline(draw, d.AMP_W - 7.4 - 3, 7.4, 3, 3, d.AMP_L)
-    for text, x, y in (("AMP", 1.6, 15.2), ("SPK + -", 8.4, 15.2)):
-        _mirrored_text(amp, x * BOARD_PX, y * BOARD_PX, text, 30)
-    save(amp, folder, "amppicture", mirrored=True)
+    """The two circuit boards: the main board, and the switch that powers the lock motor."""
+    main, _ = _board_base(d.XIAO_W, d.XIAO_L, 11, (20, 22, 26), (34, 38, 44), 90)
+    draw = ImageDraw.Draw(main)
+    for x, y, w, h in ((2.9, 6.9, 12.1, 10.5), (11.5, 18.0, 4.0, 2.6), (5.2, 18.6, 3.6, 1.8)):
+        _outline(draw, d.XIAO_W - x - w, y, w, h, d.XIAO_L)
+    for i in range(7):
+        for x, name in ((2.7, f"{i}"), (d.XIAO_W - 3.6, f"{13 - i}")):
+            _mirrored_text(main, x * BOARD_PX, (d.XIAO_L / 2 - (3 - i) * 2.54 - .5) * BOARD_PX, name, 20)
+    save(main, folder, "boardpicture", mirrored=True)
+    switch, _ = _board_base(d.POWER_S, d.POWER_S, 23, (16, 84, 52), (26, 108, 68), 60)
+    for text, x, y in (("VIN", .7, 3.0), ("GND", 5.6, 3.0), ("OUT", 10.8, 3.0)):
+        _mirrored_text(switch, x * BOARD_PX, y * BOARD_PX, text, 28)
+    save(switch, folder, "switchpicture", mirrored=True)
 
 
 def battery(folder):
@@ -148,7 +142,9 @@ def battery(folder):
 
 def draw_all(folder):
     card(folder, "cardfront", (62, 44, 170), (22, 16, 78), "Sample card", 8)
-    card(folder, "cardback", (20, 108, 112), (8, 46, 58), "Sample card", 21)
+    card(folder, "cardsecond", (20, 108, 112), (8, 46, 58), "Sample card", 21)
+    card(folder, "cardthird", (150, 38, 58), (62, 12, 30), "Sample card", 34)
+    card(folder, "cardback", (186, 118, 34), (84, 44, 10), "Sample card", 47)
     id_card(folder)
     boards(folder)
     battery(folder)
