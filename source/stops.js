@@ -26,8 +26,8 @@ export const SPOTS = {
   camera: ['phone-lens-rings', [18, 132.5, 3.6], FRONT],
   gate: ['lock-gate', [14, 93.2, 9.2], ANY],
   lockedCards: ['payment-card-front', [57, 70, 13.1], ANY],
-  code: ['qr-tile', [22, 73, .1], BACK],
-  mic: ['mic-funnel', [47, 21.2, -.4], BACK],
+  mic: ['mic-funnel', [15.2, 73, -.4], BACK],
+  code: ['qr-tile', [24, 60.5, .1], BACK],
   frontCover: ['front-cover', [67.5, 58, 14.9], ANY],
   innerCards: ['card-slider', [73, 27, 11.3], ANY],
   tray: ['card-tray', [62, 60, 11], ANY],
@@ -35,7 +35,7 @@ export const SPOTS = {
   board: ['main-board-board', [35, 20, 5.8], ANY],
   battery: ['battery-pouch', [46, 48, 3], ANY],
   motor: ['lock-motor-case', [58, 80, 2.5], ANY],
-  funnel: ['mic-funnel', [47, 24, -.2], ANY],
+  innerMic: ['mic-board-board', [12, 75, 5.3], ANY],
   ring: ['magnets', [50, 94, .7], ANY],
   innerCode: ['qr-tile', [22, 70, .1], ANY],
 };
@@ -45,5 +45,5 @@ export const GROUPS = {
   frontCover: ['front-cover', 'logo'], innerCards: ['payment-card-front', 'payment-card-second', 'payment-card-third', 'payment-card-back', 'card-chip', 'card-slider'],
   tray: ['card-tray'], frame: ['electronics-frame'], board: ['main-board-board', 'main-board-chip', 'main-board-metal'],
   battery: ['battery-pouch', 'battery-tape'], motor: ['lock-motor-case', 'motor-arm', 'lock-slider', 'lock-gate'],
-  funnel: ['mic-funnel'], ring: ['magnets'], innerCode: ['qr-tile'],
+  innerMic: ['mic-funnel', 'mic-board-board', 'mic-board-can'], ring: ['magnets'], innerCode: ['qr-tile'],
 };

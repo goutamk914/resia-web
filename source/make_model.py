@@ -24,7 +24,7 @@ LOOKS = {
     "kapton": ("#b9641b", .3, 0), "wirered": ("#a81a16", .45, 0), "servoblue": ("#274a86", .35, 0), "lampred": ("#7a0e14", .22, 0),
     "phone": ("#9fadbd", .34, 1), "phoneglass": ("#a9b9cc", .38, .1), "glass": ("#07080c", .06, 0),
     "cardfront": ("cardfront.jpg", .34, 0), "cardsecond": ("cardsecond.jpg", .34, 0), "cardthird": ("cardthird.jpg", .34, 0), "cardback": ("cardback.jpg", .34, 0), "idcard": ("idcard.jpg", .42, 0),
-    "boardpicture": ("boardpicture.jpg", .38, 0), "switchpicture": ("switchpicture.jpg", .38, 0),
+    "boardpicture": ("boardpicture.jpg", .38, 0), "switchpicture": ("switchpicture.jpg", .38, 0), "micpicture": ("micpicture.jpg", .38, 0),
     "batterypicture": ("batterypicture.jpg", .34, .75),
 }
 ROUND_EDGES = {"front-cover": .028, "card-tray": .02, "electronics-frame": .02, "card-slider": .028, "lock-gate": .025,
@@ -42,7 +42,7 @@ GROUPS = {
     "layer-lock": ("resia-wallet", []),
     "gate-moves": ("layer-lock", ["lock-gate", "gate-pegs"]),
     "slider-moves": ("layer-lock", ["lock-slider"]),
-    "layer-electronics": ("resia-wallet", ["main-board", "power-switch", "battery", "lock-motor", "shut-switch", "buzz-parts", "light-"]),
+    "layer-electronics": ("resia-wallet", ["main-board", "mic-board", "power-switch", "battery", "lock-motor", "shut-switch", "buzz-parts", "light-"]),
     "arm-moves": ("layer-electronics", ["motor-arm"]),
     "screw-moves": ("layer-electronics", ["arm-screw"]),
     "layer-mics": ("resia-wallet", ["mic-funnel", "buzzer"]),

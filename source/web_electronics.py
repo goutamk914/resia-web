@@ -8,7 +8,7 @@ from shapes import block, rod, rod_y, cut
 BOARD_LOW, BOARD_TOP = d.XIAO_FACE_Z, d.XIAO_FACE_Z + d.XIAO_PCB_T      # the chips face the phone, so "low" is the busy side
 SWITCH_LOW = d.Z_DECK_LO - 1.0
 MAGNET_COUNT, MAGNET_GAP = 18, 0.5       # pieces in the ring, and degrees between them
-RING_IN, RING_OUT = 23, 28
+RING_IN, RING_OUT = d.MAGNET_ID / 2, d.MAGNET_OD / 2
 
 
 def many(shapes):
@@ -34,17 +34,30 @@ def _drilled(board, pins, low, top):
 
 
 def main_board():
-    """Seeed XIAO nRF52840 Sense: Bluetooth, microphone, charger and light on one small board."""
+    """Seeed XIAO nRF52840: Bluetooth, charger and light on one small board."""
     x, y, low = d.XIAO_X, d.XIAO_Y, BOARD_LOW
     pins = [(x + side, y + d.XIAO_L / 2 + (i - 3) * 2.54) for side in (1.4, d.XIAO_W - 1.4) for i in range(7)]
     board, pads = _drilled(block(x, y, low, x + d.XIAO_W, y + d.XIAO_L, BOARD_TOP, 1.5), pins, low, BOARD_TOP)
     shield = block(x + 2.9, y + 6.9, low - 1.8, x + 15.0, y + 17.4, low, 0.6).faces("<Z").edges().fillet(0.3)
-    mic = block(x + 11.5, y + 18.0, low - d.XIAO_MIC_H, x + 15.5, y + 20.6, low).cut(rod(d.MIC_X, d.MIC_Y, low - 2, low - 0.4, 0.6))
     usb, tongue = _usb(x + d.XIAO_W / 2, y, low)
     reset = block(x + 2.3, y + 0.8, low - 0.8, x + 4.0, y + 3.0, low)
     bits = [block(x + a, y + b, low - 0.45, x + a + 0.9, y + b + 0.5, low) for a, b in ((3.4, 18.3), (3.4, 19.4), (9.6, 18.4), (9.6, 19.5), (3.2, 5.6), (13.6, 5.6))]
-    return {"board__boardpicture": board, "metal__metal": many([shield, mic, usb]), "antenna__cream": block(x + 5.2, y + 18.6, low - 0.9, x + 8.8, y + 20.4, low),
+    return {"board__boardpicture": board, "metal__metal": many([shield, usb]), "antenna__cream": block(x + 5.2, y + 18.6, low - 0.9, x + 8.8, y + 20.4, low),
             "chip__chip": many([tongue, reset]), "bits__bits": many(bits), "pads__gold": pads}
+
+
+def mic_board():
+    """Adafruit 3492: a tiny microphone in a metal can, on its own board. The can faces the phone."""
+    x, y, face = d.MIC_X - d.MIC_U, d.MIC_Y - d.MIC_V, d.MIC_TOP_Z + d.MIC_CAN_H
+    top, pins = face + d.MIC_PCB_T, [(x + d.MIC_W / 2 + (i - 2) * 2.54, y + 2.4) for i in range(5)]
+    board, pads = _drilled(block(x, y, face, x + d.MIC_W, y + d.MIC_L, top, 2.5), pins, face, top)
+    mounts = [(x + u, y + v) for u, v in d.MIC_HOLES]
+    board = board.cut(many([rod(a, b, face - 1, top + 1, d.MIC_HOLE_D) for a, b in mounts]))
+    rings = [tube(a, b, face - 0.04, top + 0.04, 3.7, d.MIC_HOLE_D - 0.02) for a, b in mounts]
+    can = block(d.MIC_X - 1.5, d.MIC_Y - 1.5, d.MIC_TOP_Z, d.MIC_X + 1.5, d.MIC_Y + 2.5, face).faces("<Z").edges().fillet(0.25)
+    bits = [block(x + a, y + b, face - 0.7, x + a + w, y + b + h, face) for a, b, w, h in ((9.2, 5.0, 1.2, 2.2), (11.2, 4.6, 1.2, 2.4), (2.4, 5.2, 2.2, 1.0))]
+    return {"board__micpicture": board, "pads__gold": many([pads, *rings]), "can__metal": can.cut(rod(d.MIC_X, d.MIC_Y, d.MIC_TOP_Z - 1, d.MIC_TOP_Z + 0.5, 0.6)),
+            "bits__bits": many(bits)}
 
 
 def _usb(middle, y, low):
@@ -120,9 +133,10 @@ def _wedge(z1, z2, a1, a2):
 
 def magnets():
     """The ring is a set of small magnets side by side, like a real one."""
-    z1, z2, half = d.RING_SKIN + 0.05, d.RING_SKIN + 1.55, 180 / MAGNET_COUNT - MAGNET_GAP / 2
+    z1, half = d.RING_SKIN + 0.05, 180 / MAGNET_COUNT - MAGNET_GAP / 2
+    z2, middle, reach, wide = z1 + d.MAGNET_T, d.MAG_Y - (d.ORIENT_TOP + d.ORIENT_BOTTOM) / 2, d.MAGNET_BAR_L / 2, d.MAGNET_BAR_W / 2
     ring = [_wedge(z1, z2, *[math.radians(360 * i / MAGNET_COUNT + side * half) for side in (-1, 1)]) for i in range(MAGNET_COUNT)]
-    bar = [block(d.MAG_X - 3, d.MAG_Y - b, z1, d.MAG_X + 3, d.MAG_Y - a, z2) for a, b in ((31.18, 40.7), (40.9, 50.49))]
+    bar = [block(d.MAG_X - wide, middle + a, z1, d.MAG_X + wide, middle + b, z2) for a, b in ((-reach, -0.1), (0.1, reach))]
     return many([*ring, *bar])
 
 

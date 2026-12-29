@@ -113,10 +113,10 @@ def _mirrored_text(image, x, y, text, size):
 
 
 def boards(folder):
-    """The two circuit boards: the main board, and the switch that powers the lock motor."""
+    """The three circuit boards: the main board, the microphone, and the switch that powers the lock motor."""
     main, _ = _board_base(d.XIAO_W, d.XIAO_L, 11, (20, 22, 26), (34, 38, 44), 90)
     draw = ImageDraw.Draw(main)
-    for x, y, w, h in ((2.9, 6.9, 12.1, 10.5), (11.5, 18.0, 4.0, 2.6), (5.2, 18.6, 3.6, 1.8)):
+    for x, y, w, h in ((2.9, 6.9, 12.1, 10.5), (5.2, 18.6, 3.6, 1.8)):
         _outline(draw, d.XIAO_W - x - w, y, w, h, d.XIAO_L)
     for i in range(7):
         for x, name in ((2.7, f"{i}"), (d.XIAO_W - 3.6, f"{13 - i}")):
@@ -126,6 +126,10 @@ def boards(folder):
     for text, x, y in (("VIN", .7, 3.0), ("GND", 5.6, 3.0), ("OUT", 10.8, 3.0)):
         _mirrored_text(switch, x * BOARD_PX, y * BOARD_PX, text, 28)
     save(switch, folder, "switchpicture", mirrored=True)
+    mic, _ = _board_base(d.MIC_W, d.MIC_L, 7, (14, 66, 142), (22, 84, 168), 40)
+    for text, x, y in (("MIC", 5.5, 1.2), ("GND", 2.6, 8.7), ("CLK", 8.6, 8.7), ("3V", 1.0, 11.4), ("DAT", 10.6, 11.4)):
+        _mirrored_text(mic, x * BOARD_PX, y * BOARD_PX, text, 26)
+    save(mic, folder, "micpicture", mirrored=True)
 
 
 def battery(folder):

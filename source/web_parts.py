@@ -50,7 +50,7 @@ def payment_cards():
 
 def bought_parts():
     """Each bought part comes in pieces, one for each material."""
-    groups = {"main-board": real.main_board(), "power-switch": real.power_switch(), "battery": real.battery(), "lock-motor": real.servo(),
+    groups = {"main-board": real.main_board(), "mic-board": real.mic_board(), "power-switch": real.power_switch(), "battery": real.battery(), "lock-motor": real.servo(),
               "shut-switch": real.shut_switch(), "buzz-parts": real.buzz_parts(), "buzzer": real.motor()}
     return {f"{part}-{piece}": shape for part, group in groups.items() for piece, shape in group.items()}
 
