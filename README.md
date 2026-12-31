@@ -16,7 +16,7 @@ Everything you need to put the moving 3D wallet on a website.
 
 - Drag the wallet to turn it.
 - Push the black slider, on the wallet or with the control next to it, to bring all four cards up.
-- Play a pretend scam call and watch the orange gate shut. The slider won't move until a trusted person opens it.
+- Play a pretend scam call and watch the yellow gate shut and the red light in the top edge come on. The slider won't move until a trusted person opens it.
 - Pull the layers apart and tap any part to see what it does.
 
 ## The five motions
@@ -70,7 +70,7 @@ It has to be on a website or a local server. It won't load if you just double-cl
 
 Upload `resia-wallet-web.glb`, then paste this:
 
-> Build a one-page product site for Resia, a magnetic phone wallet designed to lock your cards when a call sounds like a scam. Use Three.js and the file resia-wallet-web.glb. It's in meters, so scale it up by 100. It has five animation clips: rise, turn, cards-up, lock and pull-apart. Keep the wallet fixed on screen while the page scrolls. On load, play rise, then cards-up. As people scroll, match each clip's time to the scroll position: cards-up for "Push the slider, take your card", lock for "A scam call shuts the gate", and pull-apart for "What's inside". Run cards-up backward before lock. For lock, make the parts named front-cover, logo, card-tray and id-card see-through so the gate is visible. Use lilac (#cdbffa), near-black (#191427) and yellow (#ffd23f) for the lock scene. Say clearly that this is a design and the first prototype hasn't been built. Respect reduced-motion settings and make it work on phones.
+> Build a one-page product site for Resia, a magnetic phone wallet designed to lock your cards when a call sounds like a scam. Use Three.js and the file resia-wallet-web.glb. It's in meters, so scale it up by 100. It has five animation clips: rise, turn, cards-up, lock and pull-apart. Keep the wallet fixed on screen while the page scrolls. On load, play rise, then cards-up. As people scroll, match each clip's time to the scroll position: cards-up for "Push the slider, take your card", lock for "A scam call shuts the gate", and pull-apart for "What's inside". Run cards-up backward before lock. For lock, make the parts named front-cover, card-tray and id-card see-through so the gate is visible. Use lilac (#cdbffa), near-black (#191427) and light blue (#a9d8f2) behind the yellow gate in the lock scene. Keep the outside black, and the gate and the lock slider yellow. Say clearly that this is a design and the first prototype hasn't been built. Respect reduced-motion settings and make it work on phones.
 
 ## Before you share it
 

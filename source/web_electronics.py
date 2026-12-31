@@ -1,5 +1,4 @@
 """Detailed versions of the bought parts, for the website only. Sizes come from the same dims.py."""
-import math
 import cadquery as cq
 import dims as d
 import electronics as e
@@ -7,8 +6,6 @@ from shapes import block, rod, rod_y, cut
 
 BOARD_LOW, BOARD_TOP = d.XIAO_FACE_Z, d.XIAO_FACE_Z + d.XIAO_PCB_T      # the chips face the phone, so "low" is the busy side
 SWITCH_LOW = d.Z_DECK_LO - 1.0
-MAGNET_COUNT, MAGNET_GAP = 18, 0.5       # pieces in the ring, and degrees between them
-RING_IN, RING_OUT = d.MAGNET_ID / 2, d.MAGNET_OD / 2
 
 
 def many(shapes):
@@ -68,13 +65,8 @@ def _usb(middle, y, low):
     return shell.cut(mouth), block(middle - 3.3, front + 0.6, low - 2.0, middle + 3.3, y + 4.3, low - 1.3)
 
 
-def light():
-    """The board's own light. It shows through a slot in the bottom edge."""
-    return block(d.LIGHT_X - 0.9, d.XIAO_Y + 0.2, BOARD_LOW - 0.9, d.LIGHT_X + 0.9, d.XIAO_Y + 1.3, BOARD_LOW)
-
-
 def battery():
-    x, y, low = d.BAT_X, d.BAT_Y, d.Z_BACK_TOP + 0.6
+    x, y, low = d.BAT_X, d.BAT_Y, d.Z_BACK_TOP + d.BAT_LIFT
     top, right, end = low + d.BAT_T, x + d.BAT_W, y + d.BAT_L
     pouch = block(x, y, low, right, end - 2.8, top, 2.0).faces("<Z or >Z").edges().fillet(1.0)
     tape = block(x + 0.5, end - 3.1, low + 0.6, right - 0.5, end, top - 0.55, 0.8)
@@ -122,22 +114,9 @@ def motor():
     return {"can__metal": rod(x, y, z + 0.1, z + h, 2 * r).faces(">Z").edges().fillet(0.4), "tape__kapton": rod(x, y, z, z + 0.1, 2 * r + 0.3)}
 
 
-def _wedge(z1, z2, a1, a2):
-    def at(radius, angle):
-        return d.MAG_X + radius * math.cos(angle), d.MAG_Y + radius * math.sin(angle)
-
-    middle = (a1 + a2) / 2
-    outline = cq.Workplane("XY").moveTo(*at(RING_IN, a1)).lineTo(*at(RING_OUT, a1)).threePointArc(at(RING_OUT, middle), at(RING_OUT, a2))
-    return outline.lineTo(*at(RING_IN, a2)).threePointArc(at(RING_IN, middle), at(RING_IN, a1)).close().extrude(z2 - z1).translate((0, 0, z1))
-
-
 def magnets():
-    """The ring is a set of small magnets side by side, like a real one."""
-    z1, half = d.RING_SKIN + 0.05, 180 / MAGNET_COUNT - MAGNET_GAP / 2
-    z2, middle, reach, wide = z1 + d.MAGNET_T, d.MAG_Y - (d.ORIENT_TOP + d.ORIENT_BOTTOM) / 2, d.MAGNET_BAR_L / 2, d.MAGNET_BAR_W / 2
-    ring = [_wedge(z1, z2, *[math.radians(360 * i / MAGNET_COUNT + side * half) for side in (-1, 1)]) for i in range(MAGNET_COUNT)]
-    bar = [block(d.MAG_X - wide, middle + a, z1, d.MAG_X + wide, middle + b, z2) for a, b in ((-reach, -0.1), (0.1, reach))]
-    return many([*ring, *bar])
+    """The ring as it's sold: small curved magnets, glued edge to edge."""
+    return many(e.magnet_pieces())
 
 
 def screws():

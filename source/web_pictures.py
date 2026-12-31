@@ -133,7 +133,7 @@ def boards(folder):
 
 
 def battery(folder):
-    w, h = 29 * 16, 33 * 16
+    w, h = round(d.BAT_W * 16), round((d.BAT_L - 2.8) * 16)      # the silver part, without the taped end
     rng = np.random.default_rng(3)
     crinkle = Image.fromarray((rng.random((h // 14, w // 14)) * 255).astype("uint8")).resize((w, h), Image.BICUBIC)
     tone = 186 + (np.array(crinkle)[:, :, None] / 255 - .5) * 16

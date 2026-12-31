@@ -19,7 +19,7 @@ const GLIDE = .11, SNAPPY = .3;          // how quickly things follow the scroll
 const STEP = 1000 / 60, MOST_STEPS = 12;
 const SLOW_FRAME = 40, SLOW_LIMIT = 1500, SETTLE = 1500;  // milliseconds. After this much slow drawing the picture gets simpler
 const SHARPNESS = [2, 1.5, 1];           // the most detail to draw at each level. Level 0 also has the camera effects
-const SEE_THROUGH = ['front-cover', 'card-tray'], IN_THE_WAY = ['logo', 'id-card'];
+const SEE_THROUGH = ['front-cover', 'card-tray'], IN_THE_WAY = ['id-card'];
 const CLEAR_TINT = new THREE.Color('#eef1f6'), CLEAR_ROUGHNESS = .08;
 
 const stage = $('stage'), sections = [...document.querySelectorAll('main > section')];
@@ -33,7 +33,7 @@ const pivot = new THREE.Group();         // turns with the scroll and with your 
 const parts = new Map(), clips = {}, solid = new Map(), clear = new Map();
 const stops = STOPS.map(stop => ({ ...stop, colour: new THREE.Color(stop.ground) }));
 const ground = stops[0].colour.clone(), now = { ...STOPS[0], cards: 0 }, room = { x: 0, y: 0, w: 1, h: 1 };
-let renderer, film, wall, phone, mixer, lamp, play, drawPointers;
+let renderer, film, wall, phone, mixer, lamp, redGlow, play, drawPointers;
 let startedAt = 0, lastTime = 0, owed = 0, slowFor = 0, level = 0, ppu = 40, intro = calm ? 1 : 0, lastDraw = '';
 let nudge = { x: 0, y: 0 }, nudged = { x: 0, y: 0 };
 
@@ -110,6 +110,13 @@ function aim() {
   camera.setViewOffset(w, h, w / 2 - room.x, h / 2 - room.y, w, h);
 }
 
+/** The red light in the top edge is on while the gate is shut, and it glows on the plastic around it. */
+function shine() {
+  const lit = now.lock > .9;
+  lamp.emissiveIntensity = lit ? 1.3 : 0;
+  redGlow.intensity = lit ? 18 : 0;
+}
+
 function pose(time) {
   const { state } = play, sway = calm ? 0 : Math.sin(time / 1900) * 1.2;
   const buzzing = !calm && (performance.now() < state.shakeUntil || (now.lock > .55 && now.lock < .985));
@@ -119,13 +126,13 @@ function pose(time) {
   playClip('pull-apart', now.apart);
   mixer.update(0);
   seeThrough(now.clear);
-  lamp.emissiveIntensity = now.lock > .9 ? .8 : 0;
   scene.background.copy(level ? ground : paint(ground));   // only the camera effects shift the background colour
   wall.material.opacity = (.22 - .19 * now.apart) * (level ? .5 : 1);
   pivot.rotation.set(clamp(now.tilt + state.pitch + nudged.y * 3, -50, 60) * DEG, (now.turn + sway + state.yaw + nudged.x * 4) * DEG, 0);
   pivot.position.set(buzzing ? Math.sin(time / 14) * .05 : 0, now.lift, 0);
   phone.visible = now.phone > .02;
   phone.position.set(0, -32 * (1 - now.phone), -3 * (1 - now.phone));
+  shine();
   aim();
 }
 
@@ -297,6 +304,9 @@ function addModels(wallet, phoneModel) {
   lamp.color.set('#4a070b');
   lamp.roughness = 1;                      // a shiny light would reflect the room and look pink
   lamp.emissive.set('#ff0000');
+  redGlow = new THREE.PointLight('#ff0a14', 0, 1.3);
+  redGlow.position.set(0, 5.45, -.295);    // just above the light's tip, measured from the middle of the wallet
+  parts.get('light-red').add(redGlow);
   phone = new THREE.Group().add(phoneModel.scene);
   pivot.add(wallet.scene, phone);
   mixer = new THREE.AnimationMixer(wallet.scene);

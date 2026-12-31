@@ -18,7 +18,7 @@ LILAC = "#c9bbf7"
 
 # colour or picture, roughness, metalness. The web page adds the printed lines on top of the "print" ones.
 LOOKS = {
-    "blackprint": ("#1d1d20", .42, 0), "greyprint": ("#2e2f33", .45, 0), "orangeprint": ("#f0560f", .4, 0), "whiteprint": ("#efece3", .45, 0),
+    "blackprint": ("#1d1d20", .42, 0), "yellowprint": ("#f7bd0a", .4, 0), "vinyl": ("#f3f1ea", .32, 0), "ink": ("#161618", .45, 0),
     "rubber": ("#26262a", .85, 0), "chip": ("#131316", .5, 0), "cream": ("#e4dfd0", .5, 0), "bits": ("#8d8577", .5, .2),
     "metal": ("#c3c6cc", .3, 1), "magnet": ("#b9bbc0", .24, 1), "gold": ("#d8ae5c", .3, 1),
     "kapton": ("#b9641b", .3, 0), "wirered": ("#a81a16", .45, 0), "servoblue": ("#274a86", .35, 0), "lampred": ("#7a0e14", .22, 0),
@@ -28,12 +28,12 @@ LOOKS = {
     "batterypicture": ("batterypicture.jpg", .34, .75),
 }
 ROUND_EDGES = {"front-cover": .028, "card-tray": .02, "electronics-frame": .02, "card-slider": .028, "lock-gate": .025,
-               "lock-slider": .018, "logo": .012, "payment-card-front": .012, "payment-card-second": .012, "payment-card-third": .012, "payment-card-back": .012, "id-card": .012}
+               "lock-slider": .018, "payment-card-front": .012, "payment-card-second": .012, "payment-card-third": .012, "payment-card-back": .012, "id-card": .012}
 
 # moving group -> (parent, how the names of the parts inside it start)
 GROUPS = {
     "resia-wallet": (None, []),
-    "layer-cover": ("resia-wallet", ["front-cover", "logo"]),
+    "layer-cover": ("resia-wallet", ["front-cover"]),
     "layer-id": ("resia-wallet", ["id-card"]),
     "layer-tray": ("resia-wallet", ["card-tray"]),
     "layer-cards": ("resia-wallet", []),
@@ -208,8 +208,22 @@ def backdrop():
     bpy.context.collection.objects.link(bpy.data.objects.new("backdrop", mesh))
 
 
+def matte_logo(cover):
+    """The bottom of the engraved logo isn't polished, so it catches the light differently and you can see the shape."""
+    matte = cover.data.materials[0].copy()
+    matte.name = "engraved"
+    shader = matte.node_tree.nodes["Principled BSDF"].inputs
+    shader["Base Color"].default_value, shader["Roughness"].default_value = linear("#3a3a40"), .85
+    cover.data.materials.append(matte)
+    front = min(v.co.y for v in cover.data.vertices)
+    for face in cover.data.polygons:
+        if face.normal.y < -.9 and .03 < face.center.y - front < .08:
+            face.material_index = 1
+
+
 def film(parts, groups):
     scene = bpy.context.scene
+    matte_logo(parts["front-cover"])
     scene.render.fps, scene.frame_start, scene.frame_end = FPS, 0, LAST_FRAME - 1
     root, cards = groups["resia-wallet"], groups["cards-and-slider"]
     stand = empty("stand")

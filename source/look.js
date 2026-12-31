@@ -10,8 +10,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 const UP_Z = new THREE.Vector3(0, 0, 1), UP_Y = new THREE.Vector3(0, 1, 0);
 const NO_LOOPS = new THREE.Vector3(), OUTLINE = new THREE.Vector3(35.7, 51.5, 9);   // half width, half height, corner radius
 const PRINTS = {
-  'front-cover': [UP_Z, 1, OUTLINE], logo: [UP_Z, 1, NO_LOOPS, true], 'card-tray': [UP_Z, 1, OUTLINE], 'electronics-frame': [UP_Z, 1, OUTLINE], 'back-plate': [UP_Z, 1, OUTLINE],
-  'card-slider': [UP_Z, -1, NO_LOOPS, true], 'lock-gate': [UP_Y, 1], 'lock-slider': [UP_Y, 1], 'qr-tile': [UP_Z, 1], 'qr-squares': [UP_Z, 1],
+  'front-cover': [UP_Z, 1, OUTLINE], 'card-tray': [UP_Z, 1, OUTLINE], 'electronics-frame': [UP_Z, 1, OUTLINE], 'back-plate': [UP_Z, 1, OUTLINE],
+  'card-slider': [UP_Z, -1, NO_LOOPS, true], 'lock-gate': [UP_Y, 1], 'lock-slider': [UP_Y, 1],
 };
 
 const SURFACE = /* glsl */`
@@ -44,7 +44,9 @@ const PRINTED_FACE = /* glsl */`
   vec3 slope = (uAxis - face * along) * side * (1. - flatness);
   vec3 u = vec3(1, 0, 0), v = uAxis.y > .5 ? vec3(0, 0, 1) : vec3(0, 1, 0);
   vec2 spot = vec2(dot(vPrintAt, u), dot(vPrintAt, v));
-  float onBed = step(0., along * uBed), row = (spot.x + spot.y) * .70711 / LINE;
+  // The bottom of the engraved logo never touched the print bed or the polish, so it stays matte and lined.
+  float engraved = uShell.x > 0. ? flatness * smoothstep(7.8, 7.95, vPrintAt.z) * smoothstep(8.35, 8.2, vPrintAt.z) * step(edgeOf(vPrintAt.xy), -4.) : 0.;
+  float onBed = step(0., along * uBed) * (1. - engraved), row = (spot.x + spot.y) * .70711 / LINE;
   // Flat faces are filled with diagonal lines, inside a few loops that follow the outline of the big parts.
   vec2 across = vec2(.70711);
   float inward = -edgeOf(spot);
@@ -58,7 +60,7 @@ const PRINTED_FACE = /* glsl */`
   slope += (u * top.x + v * top.y) * flatness;
   // The outside of the wallet is sanded and polished after printing, so only the inside keeps its lines.
   float polished = uShell.x > 0. ? max(smoothstep(-1.2, -.7, edgeOf(vPrintAt.xy)), smoothstep(7.5, 7.9, abs(vPrintAt.z))) : 0.;
-  polished = max(polished, uPolished);
+  polished = max(polished, uPolished) * (1. - engraved);
   float rough = 1. - polished;
   slope *= rough;
   vec3 tilt = normalMatrix * slope;
@@ -66,6 +68,7 @@ const PRINTED_FACE = /* glsl */`
   float smudge = cloud(spot * .09 + along * 3.) * .6 + cloud(spot * .31 + 7.) * .4;
   float printed = roughnessFactor + (smudge - .5) * .12 - flatness * onBed * .06 + (1. - seen) * .06 * (1. - flatness);
   roughnessFactor = clamp(mix(printed, POLISH + (smudge - .5) * .05, polished), .15, 1.);
+  diffuseColor.rgb *= 1. + engraved * .9;
   diffuseColor.rgb *= 1. + rough * ((ripple(layer) - .5) * .2 * seen * (1. - flatness) + (ripple(row) - .5) * .16 * lines * flatness);
 }
 `;

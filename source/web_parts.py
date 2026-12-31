@@ -56,20 +56,20 @@ def bought_parts():
 
 
 def pieces():
-    squares, _, _ = qr.tile_squares()
     chip_y, front_card = d.CARD_Y + d.CARD_L - 23.4, e.card(d.CARD_COUNT - 1).val().BoundingBox().zmax
+    light, light_legs = e.light_pieces()
     shapes = {
-        "front-cover__blackprint": shell.front_cover(), "logo__whiteprint": shell.logo_inlay(),
-        "card-tray__greyprint": shell.card_tray(), "electronics-frame__greyprint": shell.frame(),
+        "front-cover__blackprint": shell.front_cover(),      # the logo is engraved in it
+        "card-tray__blackprint": shell.card_tray(), "electronics-frame__blackprint": shell.frame(),
         "back-plate__blackprint": shell.back_plate(), "card-slider__blackprint": lock.lifter(),
-        "lock-gate__orangeprint": lock.gate(), "lock-slider__orangeprint": lock.slider(), "gate-pegs__whiteprint": lock.pegs(),
-        "motor-arm__cream": lock.motor_arm(), "arm-screw__metal": lock.arm_screw(), "qr-tile__whiteprint": qr.tile_base(), "qr-squares__blackprint": squares,
+        "lock-gate__yellowprint": lock.gate(), "lock-slider__yellowprint": lock.slider(), "gate-pegs__yellowprint": lock.pegs(),
+        "motor-arm__cream": lock.motor_arm(), "arm-screw__metal": lock.arm_screw(), "qr-sticker__vinyl": qr.sticker(), "qr-ink__ink": qr.sticker_ink(),
         "mic-funnel__rubber": lock.mic_funnel(), "magnets__magnet": real.magnets(), "screws__metal": real.screws(),
-        "light-red__lampred": real.light(),
+        "light-red__lampred": light, "light-legs__metal": light_legs,
         "id-card__idcard": e.id_card(), "card-chip__gold": card_chip(d.CARD_X + 3.8, chip_y, front_card),
         **payment_cards(), **bought_parts(),
     }
-    smooth = ("front-cover", "logo", "id-card", "payment-card", "card-slider")
+    smooth = ("front-cover", "light-red", "id-card", "payment-card", "card-slider")
     return {name: mesh_of(shape, 0.03, 0.12) if name.startswith(smooth) else mesh_of(shape) for name, shape in shapes.items()}
 
 
